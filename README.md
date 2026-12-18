@@ -268,3 +268,11 @@ dsh plugin --profile desktop remove dsh-session-clean
 ## License / 许可证
 
 MIT
+
+---
+
+<div align="center">
+
+[更新日志 / Changelog](https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/releases) · [反馈问题 / Feedback](https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/issues) · [中文文档](README.zh.md)
+
+</div>
