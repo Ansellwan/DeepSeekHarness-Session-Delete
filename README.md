@@ -5,6 +5,8 @@
 [![downloads](https://img.shields.io/npm/dm/dsh-session-clean?label=downloads)](https://www.npmjs.com/package/dsh-session-clean)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 
+[更新日志 / Changelog](https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/releases) · [反馈问题 / Feedback](https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/issues)
+
 **English** | [简体中文](#简体中文)
 
 ---
