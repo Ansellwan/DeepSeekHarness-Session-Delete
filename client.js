@@ -23,7 +23,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     // Human-synced copy of package.json#version: client bundles cannot read
     // package.json at runtime. Bump together with `npm version`.
-    const VERSION = '1.6.7'
+    const VERSION = '1.7.0'
 
     const React = require('react')
     const h = React.createElement
@@ -68,6 +68,33 @@ window.__ModuleLoader__.load({
         cleanupUngroupedHint: '不属于任何分组的会话（删掉的分组留下的、或新建时没选分组）',
         cleanupArchivedTag: '{m} 个不在列表',
         cleanupArchivedNote: '其中 {m} 个在默认视图里看不到（已归档 / 子代理等），也会一并删除。',
+        batchFooter: '多选',
+        batchPanelLabel: '批量选择会话',
+        batchTitleEmpty: '批量选择',
+        batchTitle: '已选 {n} 项',
+        batchHintEmpty: '点会话前的复选框进行选择',
+        batchHint: '仅删除所选会话 · 不可恢复',
+        batchSelectAll: '全选当前',
+        batchDeselectAll: '取消全选',
+        batchSelectAllTitle: '选择当前列表中显示的 {n} 个可删会话',
+        batchSelectAllDisabled: '当前没有可选的会话',
+        batchClear: '清空',
+        batchDelete: '删除 {n} 项',
+        batchDeleteEmpty: '删除所选',
+        batchExit: '退出批量选择',
+        batchRailTitle: '已选 {n} 项，点击退出批量选择',
+        batchSelectRow: '选择会话：{title}',
+        batchConfirmTitle: '删除所选的 {n} 个会话？',
+        batchConfirmDesc: '将永久删除以下 {n} 个会话及其本地数据，删除后无法恢复。',
+        batchConfirmOpenNote: '其中包含当前正在查看的会话；删除完成后会自动新建一个会话。',
+        batchConfirmMore: '还有 {n} 个会话未显示',
+        batchProgress: '正在删除 {done}/{total}…',
+        batchWorking: '正在批量删除…',
+        batchFailureTitle: '已删除 {ok} 个，{failed} 个未删除',
+        batchFailureDesc: '未删除的会话会保留在列表中；运行中的会话请等它结束后再试。',
+        batchDone: '已删除 {n} 个会话',
+        batchDismiss: '知道了',
+        untitledSession: '未命名会话',
       },
       en: {
         menu: 'Delete session',
@@ -107,6 +134,33 @@ window.__ModuleLoader__.load({
         cleanupUngroupedHint: 'Sessions no workspace owns (left by a deleted group, or started without one)',
         cleanupArchivedTag: '{m} hidden',
         cleanupArchivedNote: 'This also deletes {m} entry(ies) the default view hides (archived / subagent etc.).',
+        batchFooter: 'Select',
+        batchPanelLabel: 'Batch select sessions',
+        batchTitleEmpty: 'Select sessions',
+        batchTitle: '{n} selected',
+        batchHintEmpty: 'Tick the box before a session',
+        batchHint: 'Deletes only the selected sessions · no undo',
+        batchSelectAll: 'Select shown',
+        batchDeselectAll: 'Deselect shown',
+        batchSelectAllTitle: 'Select the {n} deletable sessions currently shown in the sidebar',
+        batchSelectAllDisabled: 'No selectable session is currently shown',
+        batchClear: 'Clear',
+        batchDelete: 'Delete {n}',
+        batchDeleteEmpty: 'Delete selected',
+        batchExit: 'Exit batch selection',
+        batchRailTitle: '{n} selected; click to exit batch selection',
+        batchSelectRow: 'Select session: {title}',
+        batchConfirmTitle: 'Delete the {n} selected sessions?',
+        batchConfirmDesc: 'This permanently deletes these {n} sessions and their local data. It cannot be undone.',
+        batchConfirmOpenNote: 'This includes the session you are viewing; a fresh session opens after the delete finishes.',
+        batchConfirmMore: 'and {n} more',
+        batchProgress: 'Deleting {done}/{total}…',
+        batchWorking: 'Deleting selected sessions…',
+        batchFailureTitle: 'Deleted {ok}, {failed} not deleted',
+        batchFailureDesc: 'Sessions that were not deleted stay in the list; wait for running ones to stop and try again.',
+        batchDone: 'Deleted {n} session(s)',
+        batchDismiss: 'Done',
+        untitledSession: 'Untitled session',
       },
     }
 
@@ -151,6 +205,64 @@ window.__ModuleLoader__.load({
 .dsh-sd-mini { padding: 5px 12px; border-radius: 7px; border: .5px solid var(--dsw-alias-border-l2, #444); background: transparent; color: var(--dsw-alias-state-error-primary, #f85149); font: inherit; font-size: 15px; cursor: pointer; white-space: nowrap; }
 .dsh-sd-mini:disabled { opacity: .45; cursor: default; color: var(--dsw-alias-label-secondary, #888); }
 .dsh-sd-empty { padding: 14px 2px; color: var(--dsw-alias-label-secondary, #999); font-size: 15.5px; }
+
+/* Multi-select: a compact command panel inside the sidebar footer, never over
+   the conversation composer. Rows get a native-feeling squircle checkbox and
+   a quiet danger tint; the destructive action stays the only saturated color. */
+.dsh-sd-select-panel { box-sizing: border-box; width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--dsw-alias-border-l2, #3a3a3a); border-radius: 13px; background: var(--dsw-alias-bg-layer-1, #242424); background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, #242424) 84%, transparent); box-shadow: 0 6px 20px rgba(0,0,0,.16), inset 0 1px 0 rgba(255,255,255,.05); animation: dsh-sd-select-panel-in .18s var(--ds-ease-in-out, cubic-bezier(.2,.8,.2,1)); }
+@keyframes dsh-sd-select-panel-in { from { opacity: 0; transform: translateY(5px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.dsh-sd-select-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dsh-sd-select-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--dsw-alias-label-caption, #777); transition: background-color .16s, box-shadow .16s; }
+.dsh-sd-select-panel[data-selected="true"] .dsh-sd-select-dot { background: var(--dsw-alias-state-error-primary, #e5484d); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 16%, transparent); }
+.dsh-sd-select-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-primary, #eee); font-size: 12.5px; font-weight: 650; line-height: 18px; font-variant-numeric: tabular-nums; }
+.dsh-sd-select-exit { flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--dsw-alias-label-tertiary, #999); cursor: pointer; }
+.dsh-sd-select-exit:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(255,255,255,.06)); color: var(--dsw-alias-label-primary, #eee); }
+.dsh-sd-select-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-tertiary, #888); font-size: 11px; line-height: 15px; }
+.dsh-sd-select-row { display: flex; gap: 4px; min-width: 0; }
+.dsh-sd-select-mini { flex: 1; min-width: 0; height: 27px; padding: 0 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: .5px solid var(--dsw-alias-border-l3, #444); border-radius: 8px; background: transparent; color: var(--dsw-alias-label-secondary, #bbb); font: inherit; font-size: 11.5px; line-height: 26px; cursor: pointer; }
+.dsh-sd-select-mini:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover, rgba(255,255,255,.06)); border-color: var(--dsw-alias-border-l4, #555); color: var(--dsw-alias-label-primary, #eee); }
+.dsh-sd-select-mini:disabled { opacity: .4; cursor: default; }
+.dsh-sd-select-delete { box-sizing: border-box; width: 100%; height: 33px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; overflow: hidden; border: 0; border-radius: 9px; background: var(--dsw-alias-state-error-primary, #d1242f); color: #fff; font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; box-shadow: 0 4px 12px color-mix(in srgb, var(--dsw-alias-state-error-primary, #d1242f) 28%, transparent), inset 0 1px 0 rgba(255,255,255,.16); transition: filter .12s, transform .12s; }
+.dsh-sd-select-delete:hover:not(:disabled) { filter: brightness(1.08); }
+.dsh-sd-select-delete:active:not(:disabled) { transform: translateY(1px); }
+.dsh-sd-select-delete:disabled { opacity: .38; cursor: default; box-shadow: none; }
+.dsh-sd-select-delete[data-empty="true"] { background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #d1242f) 16%, transparent); color: var(--dsw-alias-state-error-primary, #e5484d); box-shadow: none; }
+.dsh-sd-select-exit:focus-visible, .dsh-sd-select-mini:focus-visible, .dsh-sd-select-delete:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #6aa7ff)); outline-offset: 2px; }
+.dsh-sd-rail-badge { position: absolute; top: -4px; right: -4px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 999px; background: var(--dsw-alias-state-error-primary, #e5484d); color: #fff; font-size: 9px; font-weight: 700; line-height: 15px; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-layer-1, #222)); }
+.dsh-sd-foot-batch { position: relative; }
+.dsh-sd-footer-group { display: flex; align-items: center; gap: 2px; min-width: 0; width: auto; }
+.dsh-sd-footer-group[data-wide="false"] { flex-direction: column; gap: 2px; width: auto; }
+.dsh-sd-footer-group[data-wide="true"][data-selecting="true"] { width: 100%; }
+.dsh-sd-foot { min-height: 32px; padding: 6px 7px; gap: 5px; font-size: 13px; white-space: nowrap; }
+.dsh-sd-foot[data-active="true"] { color: var(--dsw-alias-state-error-primary, #e5484d); background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 10%, transparent); }
+.dsh-sd-foot[data-active="true"]:hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 14%, transparent); color: var(--dsw-alias-state-error-primary, #e5484d); }
+.dsh-sd-foot-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; }
+.dsh-sd-check { appearance: none; -webkit-appearance: none; box-sizing: border-box; flex: none; width: 16px; height: 16px; margin: 0; padding: 0; border: 1.5px solid var(--dsw-alias-border-l4, #6b6b6b); border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: #fff; cursor: pointer; vertical-align: middle; transition: background-color .15s, border-color .15s, box-shadow .15s, transform .12s; }
+.dsh-sd-check:hover { border-color: var(--dsw-alias-state-error-primary, #e5484d); background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 10%, transparent); }
+.dsh-sd-check:active { transform: scale(.93); }
+.dsh-sd-check[data-checked="true"] { border-color: var(--dsw-alias-state-error-primary, #e5484d); background: var(--dsw-alias-state-error-primary, #e5484d); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 17%, transparent); }
+.dsh-sd-check:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #6aa7ff)); outline-offset: 2px; }
+.dsh-sd-check svg { display: block; width: 11px; height: 11px; opacity: 0; transform: scale(.6); transition: opacity .12s ease, transform .16s cubic-bezier(.2,.9,.3,1.4); }
+.dsh-sd-check[data-checked="true"] svg { opacity: 1; transform: scale(1); }
+[role="treeitem"]:has(.dsh-sd-check[data-checked="true"]) { background-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 9%, transparent); }
+[role="treeitem"]:has(.dsh-sd-check[data-checked="true"]):hover { background-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 13%, var(--dsw-alias-interactive-bg-hover, transparent)); }
+.dsh-sd-batch-overlay { z-index: 10020; }
+.dsh-sd-batch-list { list-style: none; max-height: 210px; margin: 0 0 14px; padding: 0; overflow: auto; border: .5px solid var(--dsw-alias-border-l2, #333); border-radius: 12px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, #242424) 52%, transparent); }
+.dsh-sd-batch-item { box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 6px 10px; border-bottom: .5px solid var(--dsw-alias-border-l1, #333); font-size: 13px; }
+.dsh-sd-batch-item:last-child { border-bottom: 0; }
+.dsh-sd-batch-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-error-primary, #e5484d); opacity: .85; }
+.dsh-sd-batch-item-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-primary, #eee); }
+.dsh-sd-batch-item-meta { flex: none; max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-tertiary, #888); font-size: 11.5px; }
+.dsh-sd-batch-more { padding: 7px 10px; color: var(--dsw-alias-label-secondary, #999); font-size: 12px; }
+.dsh-sd-batch-progress { height: 5px; margin: 4px 0 14px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 14%, transparent); }
+.dsh-sd-batch-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--dsw-alias-state-error-primary, #e5484d); transition: width .18s ease; }
+.dsh-sd-batch-failures { max-height: 180px; margin: 0 0 14px; overflow: auto; border: .5px solid var(--dsw-alias-border-l2, #333); border-radius: 12px; }
+.dsh-sd-batch-failure { padding: 8px 10px; border-bottom: .5px solid var(--dsw-alias-border-l1, #333); font-size: 12.5px; line-height: 18px; }
+.dsh-sd-batch-failure:last-child { border-bottom: 0; }
+.dsh-sd-batch-failure strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-primary, #eee); font-weight: 600; }
+.dsh-sd-batch-failure span { display: block; margin-top: 2px; color: var(--dsw-alias-state-error-primary, #f85149); font-size: 12px; overflow-wrap: anywhere; }
+.dsh-sd-batch-note { margin: -4px 0 14px; color: var(--dsw-alias-label-secondary, #999); font-size: 12px; line-height: 18px; }
+@media (prefers-reduced-motion: reduce) { .dsh-sd-select-panel, .dsh-sd-check, .dsh-sd-check svg, .dsh-sd-select-delete { animation: none; transition: none; } }
 `
       document.head.appendChild(style)
     }
@@ -406,6 +518,575 @@ window.__ModuleLoader__.load({
     }
 
     /* ------------------------------------------------------------------ *
+     * Multi-select batch delete.
+     *
+     * The footer action is the only sidebar seat that receives the session /
+     * workspace / status hooks, so it publishes an address book into this
+     * tiny module store. Row checkboxes read only their own primitive state
+     * through `useSyncExternalStore`; the footer panel renders count and
+     * actions; the confirm dialog lives in the frame-wide overlay so closing
+     * or collapsing anything in the sidebar cannot unmount it.
+     * ------------------------------------------------------------------ */
+
+    const selectionStore = (() => {
+      const listeners = new Set()
+      const selected = new Set()
+      const visibleRows = new Set()
+      let active = false
+      let directory = new Map()
+      let snapshot = Object.freeze({
+        active: false,
+        selectedIds: [],
+        selectedItems: [],
+        visibleSelectableCount: 0,
+        allVisibleSelected: false,
+        canSelectVisible: false,
+      })
+
+      const isSelectable = (sessionId) => directory.get(sessionId)?.selectable === true
+      const selectableVisible = () => [...visibleRows].filter(isSelectable)
+      const notify = () => {
+        for (const listener of [...listeners]) listener()
+      }
+      const rebuild = () => {
+        const visibleIds = selectableVisible()
+        const selectedItems = [...selected].map((id) => {
+          const item = directory.get(id)
+          return {
+            id,
+            title: item?.title || id,
+            workspaceId: item?.workspaceId || '',
+            workspaceTitle: item?.workspaceTitle || '',
+          }
+        })
+        snapshot = {
+          active,
+          selectedIds: [...selected],
+          selectedItems,
+          visibleSelectableCount: visibleIds.length,
+          allVisibleSelected: visibleIds.length > 0 && visibleIds.every((id) => selected.has(id)),
+          canSelectVisible: visibleIds.length > 0,
+        }
+        notify()
+      }
+      const pruneSelected = () => {
+        let changed = false
+        for (const sessionId of [...selected]) {
+          if (!isSelectable(sessionId)) {
+            selected.delete(sessionId)
+            changed = true
+          }
+        }
+        return changed
+      }
+
+      return {
+        subscribe(listener) {
+          listeners.add(listener)
+          return () => { listeners.delete(listener) }
+        },
+        getSnapshot() {
+          return snapshot
+        },
+        isActive() {
+          return active
+        },
+        rowState(sessionId) {
+          if (!active) return 'hidden'
+          return selected.has(sessionId) ? 'on' : 'off'
+        },
+        getTitle(sessionId) {
+          return directory.get(sessionId)?.title ?? ''
+        },
+        isSelectable(sessionId) {
+          return isSelectable(sessionId)
+        },
+        /** @param {Array<{id: string, title?: string, workspaceId?: string, workspaceTitle?: string, selectable: boolean}>} entries */
+        setDirectory(entries) {
+          const next = new Map()
+          for (const entry of entries) {
+            if (entry && typeof entry.id === 'string') next.set(entry.id, entry)
+          }
+          let changed = next.size !== directory.size
+          if (!changed) {
+            for (const [id, entry] of next) {
+              const prior = directory.get(id)
+              if (!prior
+                || prior.title !== entry.title
+                || prior.workspaceId !== entry.workspaceId
+                || prior.workspaceTitle !== entry.workspaceTitle
+                || prior.selectable !== entry.selectable) {
+                changed = true
+                break
+              }
+            }
+          }
+          directory = next
+          const pruned = pruneSelected()
+          if (changed || pruned) rebuild()
+        },
+        setActive(next) {
+          if (next === active) return
+          active = next
+          selected.clear()
+          visibleRows.clear()
+          rebuild()
+        },
+        toggle(sessionId) {
+          if (!active || !isSelectable(sessionId)) return
+          if (selected.has(sessionId)) selected.delete(sessionId)
+          else selected.add(sessionId)
+          rebuild()
+        },
+        addVisibleRow(sessionId) {
+          if (!active || visibleRows.has(sessionId)) return
+          visibleRows.add(sessionId)
+          rebuild()
+        },
+        removeVisibleRow(sessionId) {
+          if (!visibleRows.delete(sessionId)) return
+          if (active) rebuild()
+        },
+        toggleVisible() {
+          if (!active) return
+          const ids = selectableVisible()
+          if (ids.length === 0) return
+          if (ids.every((id) => selected.has(id))) {
+            for (const id of ids) selected.delete(id)
+          } else {
+            for (const id of ids) selected.add(id)
+          }
+          rebuild()
+        },
+        clear() {
+          if (selected.size === 0) return
+          selected.clear()
+          rebuild()
+        },
+        removeSelected(sessionId) {
+          if (selected.delete(sessionId)) rebuild()
+        },
+        exit() {
+          if (!active && selected.size === 0 && visibleRows.size === 0) return
+          active = false
+          selected.clear()
+          visibleRows.clear()
+          rebuild()
+        },
+      }
+    })()
+
+    /** One pending batch-confirm request from the sidebar footer to the overlay. */
+    let batchDeleteRequest = null
+    const batchDeleteRequestListeners = new Set()
+
+    function requestBatchDelete() {
+      const current = selectionStore.getSnapshot()
+      if (!current.active || current.selectedItems.length === 0) return
+      batchDeleteRequest = {
+        token: Date.now() + Math.random(),
+        items: current.selectedItems.map((item) => ({ ...item })),
+      }
+      for (const listener of [...batchDeleteRequestListeners]) listener()
+    }
+
+    function settleBatchDeleteRequest() {
+      batchDeleteRequest = null
+      for (const listener of [...batchDeleteRequestListeners]) listener()
+    }
+
+    function useBatchDeleteRequest() {
+      const [value, setValue] = React.useState(batchDeleteRequest)
+      React.useEffect(() => {
+        const listener = () => setValue(batchDeleteRequest)
+        batchDeleteRequestListeners.add(listener)
+        listener()
+        return () => { batchDeleteRequestListeners.delete(listener) }
+      }, [])
+      return value
+    }
+
+    /** Small checklist glyph for the "select" footer action. */
+    function BatchIcon() {
+      return h('svg', {
+        width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none',
+        'aria-hidden': true, style: { flex: 'none' },
+      },
+        h('path', {
+          d: 'M1.8 4.3l1.2 1.3 2.1-2.4M1.8 9.2l1.2 1.3 2.1-2.4M7.6 4.1h6.2M7.6 9h6.2',
+          stroke: 'currentColor', strokeWidth: 1.25, strokeLinecap: 'round', strokeLinejoin: 'round',
+        }))
+    }
+
+    /** Close glyph for the compact sidebar selection header. */
+    function CloseIcon() {
+      return h('svg', {
+        width: 14, height: 14, viewBox: '0 0 14 14', fill: 'none',
+        'aria-hidden': true, style: { flex: 'none' },
+      },
+        h('path', {
+          d: 'M3.2 3.2l7.6 7.6M10.8 3.2l-7.6 7.6',
+          stroke: 'currentColor', strokeWidth: 1.35, strokeLinecap: 'round',
+        }))
+    }
+
+    /**
+     * One row's selection control, mounted by the sidebar's idle-row leading
+     * seat. Busy / unread / archived rows keep their native state dot instead.
+     */
+    function RowSelectControl({ sessionId, t }) {
+      const state = React.useSyncExternalStore(
+        selectionStore.subscribe,
+        () => selectionStore.rowState(sessionId),
+      )
+      const title = React.useSyncExternalStore(
+        selectionStore.subscribe,
+        () => selectionStore.getTitle(sessionId) || sessionId,
+      )
+      const visible = state !== 'hidden'
+
+      React.useEffect(() => {
+        if (!visible) return undefined
+        selectionStore.addVisibleRow(sessionId)
+        return () => selectionStore.removeVisibleRow(sessionId)
+      }, [visible, sessionId])
+
+      if (!visible) return null
+      const label = t('batchSelectRow', { title })
+      return h('button', {
+        type: 'button',
+        className: 'dsh-sd-check',
+        role: 'checkbox',
+        'aria-checked': state === 'on',
+        'aria-label': label,
+        title: label,
+        'data-checked': state === 'on' ? 'true' : 'false',
+        draggable: false,
+        onClick: (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          selectionStore.toggle(sessionId)
+        },
+        onMouseDown: (event) => { event.stopPropagation() },
+        onPointerDown: (event) => { event.stopPropagation() },
+        onDragStart: (event) => { event.preventDefault(); event.stopPropagation() },
+      }, h('svg', { viewBox: '0 0 14 14', fill: 'none', 'aria-hidden': true },
+        h('path', {
+          d: 'M3.1 7.3 5.8 10 10.9 4.2',
+          stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round',
+        })))
+    }
+
+    /**
+     * Sidebar selection panel. It replaces the footer buttons while selection
+     * mode is active and stays above the workspace list (no overlay over the
+     * composer). In rail mode it collapses to one count badge that exits mode.
+     */
+    function SidebarSelectionPanel({ wide, t }) {
+      const selection = React.useSyncExternalStore(
+        selectionStore.subscribe,
+        selectionStore.getSnapshot,
+      )
+      if (!selection.active) return null
+      const count = selection.selectedIds.length
+      const displayCount = count > 99 ? '99+' : String(count)
+
+      if (!wide) {
+        const railLabel = t('batchRailTitle', { n: displayCount })
+        return h('button', {
+          type: 'button',
+          className: 'dsh-sd-foot dsh-sd-foot-batch',
+          'data-active': 'true',
+          title: railLabel,
+          'aria-label': railLabel,
+          onClick: () => selectionStore.exit(),
+        },
+          h(BatchIcon),
+          h('span', { className: 'dsh-sd-rail-badge' }, displayCount))
+      }
+
+      return h('div', {
+        className: 'dsh-sd-select-panel',
+        role: 'region',
+        'aria-label': t('batchPanelLabel'),
+        'data-selected': count > 0 ? 'true' : 'false',
+      },
+        h('div', { className: 'dsh-sd-select-head' },
+          h('span', { className: 'dsh-sd-select-dot', 'aria-hidden': 'true' }),
+          h('span', { className: 'dsh-sd-select-title' }, count > 0
+            ? t('batchTitle', { n: displayCount })
+            : t('batchTitleEmpty')),
+          h('button', {
+            type: 'button',
+            className: 'dsh-sd-select-exit',
+            title: t('batchExit'),
+            'aria-label': t('batchExit'),
+            onClick: () => selectionStore.exit(),
+          }, h(CloseIcon))),
+        h('div', { className: 'dsh-sd-select-hint' }, count > 0 ? t('batchHint') : t('batchHintEmpty')),
+        h('div', { className: 'dsh-sd-select-row' },
+          h('button', {
+            type: 'button',
+            className: 'dsh-sd-select-mini',
+            disabled: !selection.canSelectVisible,
+            title: selection.canSelectVisible
+              ? t('batchSelectAllTitle', { n: selection.visibleSelectableCount })
+              : t('batchSelectAllDisabled'),
+            onClick: () => selectionStore.toggleVisible(),
+          }, selection.allVisibleSelected ? t('batchDeselectAll') : t('batchSelectAll')),
+          count > 0
+            ? h('button', {
+              type: 'button',
+              className: 'dsh-sd-select-mini',
+              onClick: () => selectionStore.clear(),
+            }, t('batchClear'))
+            : null),
+        h('button', {
+          type: 'button',
+          className: 'dsh-sd-select-delete',
+          disabled: count === 0,
+          'data-empty': count === 0 ? 'true' : 'false',
+          onClick: () => requestBatchDelete(),
+        },
+          h(TrashIcon),
+          count > 0 ? t('batchDelete', { n: displayCount }) : t('batchDeleteEmpty')),
+      )
+    }
+
+    const isMainViewOpen = (ctx, sessionId) => {
+      try {
+        const sessions = ctx?.get?.('sessions')
+        const info = sessions?.retainInfo?.(sessionId)?.getSnapshot?.()
+        return (info?.retainedBy?.mainView ?? 0) > 0
+      } catch {
+        return false
+      }
+    }
+
+    const refreshSessionsAfterBatch = (ctx) => {
+      try {
+        const sessions = ctx?.get?.('sessions')
+        const refreshed = sessions?.refresh?.()
+        if (refreshed && typeof refreshed.catch === 'function') refreshed.catch(() => {})
+      } catch {
+        // Refresh is a convenience; the deletes already happened.
+      }
+    }
+
+    const openFreshAfterBatch = (ctx, workspaceId) => {
+      try {
+        const uiWorkspace = ctx?.get?.('uiWorkspace')
+        if (typeof uiWorkspace?.startSession !== 'function') return
+        if (typeof workspaceId === 'string' && workspaceId !== '') uiWorkspace.startSession(workspaceId)
+        else uiWorkspace.startSession()
+      } catch {
+        try {
+          const uiWorkspace = ctx?.get?.('uiWorkspace')
+          if (typeof uiWorkspace?.startSession === 'function') uiWorkspace.startSession()
+        } catch {
+          // Navigation is best effort; the batch result is already reported.
+        }
+      }
+    }
+
+    /**
+     * Full-screen confirmation / progress / failure dialog for a batch. It is
+     * mounted from shell.overlay and owns the serial delete runner so closing
+     * the sidebar or any menu cannot interrupt it.
+     */
+    function BatchSelectionOverlay({ t, ctx }) {
+      const request = useBatchDeleteRequest()
+      const [run, setRun] = React.useState(null)
+      const [toast, setToast] = React.useState(null)
+
+      React.useEffect(() => {
+        if (toast === null) return undefined
+        const timer = window.setTimeout(() => setToast(null), 3600)
+        return () => window.clearTimeout(timer)
+      }, [toast])
+
+      React.useEffect(() => {
+        if (request === null) return undefined
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape' || run?.phase === 'running') return
+          event.preventDefault()
+          event.stopPropagation()
+          settleBatchDeleteRequest()
+        }
+        window.addEventListener('keydown', onKeyDown, true)
+        return () => window.removeEventListener('keydown', onKeyDown, true)
+      }, [request, run?.phase])
+
+      const activeRun = request !== null && run !== null && run.token === request.token ? run : null
+
+      const runBatch = async (requestToken, items) => {
+        const openBefore = new Set(items.filter((item) => isMainViewOpen(ctx, item.id)).map((item) => item.id))
+        const preferredWorkspaceId = items.find((item) => openBefore.has(item.id) && item.workspaceId)?.workspaceId || ''
+        let ok = 0
+        let deletedOpen = false
+        const failures = []
+        setRun({
+          token: requestToken,
+          phase: 'running',
+          items,
+          progress: { done: 0, total: items.length },
+          ok: 0,
+          failures: [],
+        })
+        for (let index = 0; index < items.length; index += 1) {
+          const item = items[index]
+          try {
+            const response = await fetch('/_dsh-session-clean/delete', {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ sessionId: item.id }),
+            })
+            const payload = await response.json().catch(() => ({}))
+            if (!response.ok || payload?.ok !== true) {
+              throw new Error(payload?.error ?? `HTTP ${response.status}`)
+            }
+            ok += 1
+            if (openBefore.has(item.id)) deletedOpen = true
+            selectionStore.removeSelected(item.id)
+          } catch (reason) {
+            failures.push({
+              id: item.id,
+              title: item.title || item.id,
+              reason: reason instanceof Error ? reason.message : String(reason),
+            })
+          }
+          setRun({
+            token: requestToken,
+            phase: 'running',
+            items,
+            progress: { done: index + 1, total: items.length },
+            ok,
+            failures: [...failures],
+          })
+        }
+        refreshSessionsAfterBatch(ctx)
+        if (deletedOpen) {
+          window.setTimeout(() => openFreshAfterBatch(ctx, preferredWorkspaceId), 0)
+        }
+        if (failures.length === 0) {
+          selectionStore.exit()
+          settleBatchDeleteRequest()
+          setRun(null)
+          setToast(t('batchDone', { n: ok }))
+        } else {
+          setRun({
+            token: requestToken,
+            phase: 'result',
+            items,
+            progress: { done: items.length, total: items.length },
+            ok,
+            failures,
+          })
+        }
+      }
+
+      const dismiss = () => {
+        if (run?.phase === 'running') return
+        settleBatchDeleteRequest()
+        setRun(null)
+      }
+
+      let dialogNode = null
+      if (request !== null) {
+        const items = request.items
+        if (activeRun?.phase === 'running') {
+          const { done, total } = activeRun.progress
+          const percent = total > 0 ? Math.round((done / total) * 100) : 0
+          dialogNode = h('div', {
+            className: 'dsh-sd-overlay dsh-sd-batch-overlay',
+            role: 'presentation',
+          }, h('div', {
+            className: 'dsh-sd-dialog',
+            role: 'dialog',
+            'aria-modal': true,
+            'aria-label': t('batchWorking'),
+            'aria-busy': 'true',
+          },
+            h('h2', { className: 'dsh-sd-title' }, t('batchWorking')),
+            h('p', { className: 'dsh-sd-desc' }, t('batchProgress', { done, total })),
+            h('div', { className: 'dsh-sd-batch-progress', 'aria-hidden': 'true' },
+              h('span', { style: { width: `${percent}%` } }))))
+        } else if (activeRun?.phase === 'result') {
+          dialogNode = h('div', {
+            className: 'dsh-sd-overlay dsh-sd-batch-overlay',
+            role: 'presentation',
+          }, h('div', {
+            className: 'dsh-sd-dialog',
+            role: 'dialog',
+            'aria-modal': true,
+            'aria-label': t('batchFailureTitle', { ok: activeRun.ok, failed: activeRun.failures.length }),
+          },
+            h('h2', { className: 'dsh-sd-title' },
+              t('batchFailureTitle', { ok: activeRun.ok, failed: activeRun.failures.length })),
+            h('p', { className: 'dsh-sd-desc' }, t('batchFailureDesc')),
+            h('div', { className: 'dsh-sd-batch-failures' },
+              activeRun.failures.map((failure) => h('div', {
+                className: 'dsh-sd-batch-failure',
+                key: failure.id,
+              },
+                h('strong', { title: failure.title }, failure.title),
+                h('span', null, failure.reason)))),
+            h('div', { className: 'dsh-sd-footer' },
+              h('button', {
+                type: 'button',
+                className: 'dsh-sd-btn',
+                autoFocus: true,
+                onClick: dismiss,
+              }, t('batchDismiss')))))
+        } else {
+          const hasOpen = items.some((item) => isMainViewOpen(ctx, item.id))
+          const preview = items.slice(0, 6)
+          dialogNode = h('div', {
+            className: 'dsh-sd-overlay dsh-sd-batch-overlay',
+            role: 'presentation',
+          }, h('div', {
+            className: 'dsh-sd-dialog',
+            role: 'dialog',
+            'aria-modal': true,
+            'aria-label': t('batchConfirmTitle', { n: items.length }),
+          },
+            h('h2', { className: 'dsh-sd-title' }, t('batchConfirmTitle', { n: items.length })),
+            h('p', { className: 'dsh-sd-desc' }, t('batchConfirmDesc', { n: items.length })),
+            h('ul', { className: 'dsh-sd-batch-list' },
+              preview.map((item) => h('li', { className: 'dsh-sd-batch-item', key: item.id },
+                h('span', { className: 'dsh-sd-batch-dot', 'aria-hidden': 'true' }),
+                h('span', { className: 'dsh-sd-batch-item-title', title: item.title }, item.title),
+                item.workspaceTitle !== ''
+                  ? h('span', { className: 'dsh-sd-batch-item-meta', title: item.workspaceTitle }, item.workspaceTitle)
+                  : null)),
+              items.length > preview.length
+                ? h('li', { className: 'dsh-sd-batch-more' }, t('batchConfirmMore', { n: items.length - preview.length }))
+                : null),
+            hasOpen ? h('p', { className: 'dsh-sd-batch-note' }, t('batchConfirmOpenNote')) : null,
+            h('div', { className: 'dsh-sd-footer' },
+              h('button', {
+                type: 'button',
+                className: 'dsh-sd-btn',
+                autoFocus: true,
+                onClick: dismiss,
+              }, t('cancel')),
+              h('button', {
+                type: 'button',
+                className: 'dsh-sd-btn',
+                'data-danger': 'true',
+                onClick: () => { void runBatch(request.token, items) },
+              }, t('batchDelete', { n: items.length })))))
+        }
+      }
+
+      return h(React.Fragment, null,
+        dialogNode,
+        toast !== null && h('div', { className: 'dsh-sd-toast', role: 'status', 'aria-live': 'polite' }, toast),
+      )
+    }
+
+    /* ------------------------------------------------------------------ *
      * Group cleanup (bulk delete) + the "group I just deleted" follow-up.
      *
      * Two facts shape this design:
@@ -468,9 +1149,13 @@ window.__ModuleLoader__.load({
      * the "clean the spilled sessions?" follow-up.
      */
     function CleanupFooterAction({ wide, useWorkspaces, useSessionStatus, useSessions, ctx, t }) {
+      const batchActive = React.useSyncExternalStore(selectionStore.subscribe, selectionStore.isActive)
       const workspaces = useWorkspaces((state) => (Array.isArray(state?.items) ? state.items : []))
       const archivedSessionIds = useWorkspaces((state) => state?.archivedSessionIds)
-      const archivedSet = new Set(Array.isArray(archivedSessionIds) ? archivedSessionIds : [])
+      const archivedSet = React.useMemo(
+        () => new Set(Array.isArray(archivedSessionIds) ? archivedSessionIds : []),
+        [archivedSessionIds],
+      )
       const statuses = useSessionStatus((snapshot) => snapshot)
       const summaries = typeof useSessions === 'function'
         ? useSessions((state) => state?.byId)
@@ -481,8 +1166,8 @@ window.__ModuleLoader__.load({
       for (const workspace of workspaces) for (const id of workspace?.sessionIds ?? []) owned.add(id)
       const ungroupedSessionIds = Object.values(summaries ?? {})
         .filter((summary) => summary !== null && typeof summary === 'object' &&
-          summary.origin !== 'subagent' && owned.has(summary.sessionId) === false)
-        .map((summary) => summary.sessionId)
+          summary.origin !== 'subagent' && owned.has(summary.id) === false)
+        .map((summary) => summary.id)
       /** @param {string} sessionId - id to classify. @returns {boolean} hidden inside a workspace row. */
       const isArchived = (sessionId) => archivedSet.has(sessionId)
       /** @param {string} sessionId - id to classify. @returns {boolean} a subagent child, not a user row. */
@@ -501,6 +1186,40 @@ window.__ModuleLoader__.load({
       const ungroupedSplit = splitCount(ungroupedSessionIds)
       const total = workspaces.reduce((count, workspace) => count + (workspace?.sessionIds?.length ?? 0), 0) +
         ungroupedSessionIds.length
+
+      // Publish the metadata the row checkboxes and batch dialog need. This
+      // is also the single place that removes selected sessions that became
+      // busy, archived, or disappeared while selection mode was active.
+      React.useEffect(() => {
+        const owners = new Map()
+        for (const workspace of workspaces) {
+          const workspaceTitle = workspace.title || workspace.path || workspace.workspaceId || ''
+          for (const id of workspace?.sessionIds ?? []) {
+            owners.set(id, { workspaceId: workspace.workspaceId, workspaceTitle })
+          }
+        }
+        const entries = []
+        for (const summary of Object.values(summaries ?? {})) {
+          if (summary === null || typeof summary !== 'object') continue
+          const id = typeof summary.id === 'string' ? summary.id : ''
+          if (id === '') continue
+          const status = statuses instanceof Map ? statuses.get(id) : statuses?.[id]
+          const busy = summary.running === true || status?.running === true ||
+            (status?.pendingInteraction !== undefined && status?.pendingInteraction !== null)
+          const archived = archivedSet.has(id)
+          const owner = owners.get(id)
+          entries.push({
+            id,
+            title: typeof summary.displayTitle === 'string' && summary.displayTitle !== ''
+              ? summary.displayTitle
+              : (typeof summary.title === 'string' && summary.title !== '' ? summary.title : t('untitledSession')),
+            workspaceId: owner?.workspaceId ?? '',
+            workspaceTitle: owner?.workspaceTitle ?? '',
+            selectable: summary.origin !== 'subagent' && summary.blank !== true && !archived && !busy,
+          })
+        }
+        selectionStore.setDirectory(entries)
+      }, [workspaces, statuses, summaries, archivedSet, t])
 
       // Publish the live view for the overlay panel (it has no hooks).
       React.useEffect(() => {
@@ -523,15 +1242,38 @@ window.__ModuleLoader__.load({
       }, [workspaces, statuses, summaries])
 
       if (total === 0) return null
-      return h('button', {
-        type: 'button',
-        className: 'dsh-sd-foot',
-        title: t('cleanupFooter'),
-        'aria-label': t('cleanupFooter'),
-        onClick: () => publishCleanup({ open: true }),
+      return h('div', {
+        className: 'dsh-sd-footer-group',
+        'data-wide': wide ? 'true' : 'false',
+        'data-selecting': batchActive ? 'true' : 'false',
       },
-        h(BroomIcon),
-        wide ? h('span', null, t('cleanupFooter')) : null,
+        batchActive
+          ? h(SidebarSelectionPanel, { wide, t })
+          : h(React.Fragment, null,
+            h('button', {
+              type: 'button',
+              className: 'dsh-sd-foot',
+              title: t('batchFooter'),
+              'aria-label': t('batchFooter'),
+              onClick: () => {
+                publishCleanup({ open: false })
+                selectionStore.setActive(true)
+              },
+            },
+              h(BatchIcon),
+              wide ? h('span', null, t('batchFooter')) : null),
+            h('button', {
+              type: 'button',
+              className: 'dsh-sd-foot',
+              title: t('cleanupFooter'),
+              'aria-label': t('cleanupFooter'),
+              onClick: () => {
+                selectionStore.exit()
+                publishCleanup({ open: true })
+              },
+            },
+              h(BroomIcon),
+              wide ? h('span', null, t('cleanupFooter')) : null)),
       )
     }
 
@@ -881,10 +1623,26 @@ window.__ModuleLoader__.load({
           ),
         )
 
+        // The leading seat is rendered only by idle, non-archived, non-blank
+        // rows — exactly the rows safe to include in a batch.
+        ctx.slots.inject('sidebar.session.row.leading', () =>
+          ctx.slots.register(
+            { name: 'sidebar.session.row.leading', id: 'dsh-session-clean-select', order: 100 },
+            (props) => h(RowSelectControl, { ...props, t }),
+          ),
+        )
+
         ctx.slots.inject('shell.overlay', () =>
           ctx.slots.register(
             { name: 'shell.overlay', id: 'dsh-session-clean' },
             () => h(DeleteSessionOverlay, { t, ctx }),
+          ),
+        )
+
+        ctx.slots.inject('shell.overlay', () =>
+          ctx.slots.register(
+            { name: 'shell.overlay', id: 'dsh-session-clean-batch', order: 5 },
+            (props) => h(BatchSelectionOverlay, { ...props, t, ctx }),
           ),
         )
 
