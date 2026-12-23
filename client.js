@@ -23,7 +23,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     // Human-synced copy of package.json#version: client bundles cannot read
     // package.json at runtime. Bump together with `npm version`.
-    const VERSION = '1.6.6'
+    const VERSION = '1.6.7'
 
     const React = require('react')
     const h = React.createElement
@@ -42,6 +42,7 @@ window.__ModuleLoader__.load({
         deleting: '正在删除…',
         done: '会话已删除',
         doneUnloaded: '会话已删除：数据已清除，列表里也不会再出现',
+        doneSegmentStale: '会话已删除，但底层段库没有清理干净：{detail}（刷新后可能仍会出现，请重启后再删一次）',
         doneLive: '数据已删除，但这次没能把会话彻底移除：先临时藏了起来（切到「显示已归档」能看到），重启 DSH 后彻底消失',
         failed: '删除失败：{message}',
         cleanupFooter: '清理分组',
@@ -80,6 +81,7 @@ window.__ModuleLoader__.load({
         deleting: 'Deleting…',
         done: 'Session deleted',
         doneUnloaded: 'Session deleted: the data is gone and it will not come back in the list',
+        doneSegmentStale: 'Session deleted, but its segment store cleanup did not finish: {detail} (it may reappear after refresh; retry after a restart)',
         doneLive: 'The data is deleted, but the session itself could not be fully removed this time: it is hidden for now (visible under “show archived”) and disappears for good after a DSH restart',
         failed: 'Delete failed: {message}',
         cleanupFooter: 'Clean workspace',
@@ -352,7 +354,9 @@ window.__ModuleLoader__.load({
           // hidden (degraded probe) / it was already cold.
           const unloaded = payload?.unloaded === true
           const stillLive = payload?.live === true
-          setToast(t(unloaded ? 'doneUnloaded' : stillLive ? 'doneLive' : 'done'))
+          const segmentFailed = payload?.segmentStore?.ok === false
+          setToast(t(segmentFailed ? 'doneSegmentStale' : unloaded ? 'doneUnloaded' : stillLive ? 'doneLive' : 'done',
+            { detail: payload?.segmentStore?.detail ?? '' }))
           settleRequest()
           // Re-pull the session baseline: a *cold* delete leaves no unload
           // event behind, so without this the dead row lingers in the client

@@ -45,6 +45,7 @@ import { join, dirname } from 'node:path'
 import { createHash } from 'node:crypto'
 import { rm, readdir } from 'node:fs/promises'
 import { existsSync, appendFileSync, mkdirSync } from 'node:fs'
+import { eraseFromSegmentStore, eraseSegmentMarker, segmentStorePaths } from './segment-store.js'
 
 const TAG = '[session-delete]'
 
@@ -54,11 +55,15 @@ const ROUTE_PREFIX = '/_dsh-session-clean'
 /** Largest group one pre-flight may cover; keeps the query string bounded. */
 const BATCH_LIMIT = 200
 
+/** Resolve the DSH home redirection consistent with every path below. */
+const dshHome = () => {
+  const home = process.env.USERPROFILE ?? process.env.HOME ?? homedir()
+  return process.env.DSH_SESSION_DELETE_HOME ?? process.env.DSH_HOME ?? join(home, '.dsh')
+}
+
 /** Sessions live per-workspace under the DSH home. Tests may redirect the root. */
 const sessionsRoot = () => {
-  const home = process.env.USERPROFILE ?? process.env.HOME ?? homedir()
-  const dshHome = process.env.DSH_SESSION_DELETE_HOME ?? process.env.DSH_HOME ?? join(home, '.dsh')
-  return join(dshHome, 'sessions')
+  return join(dshHome(), 'sessions')
 }
 
 /** Best-effort projection-cache store beside the workspace registry file. */
@@ -507,11 +512,35 @@ function scheduleResidualPurge(ctx, sessionId) {
  * @param {string} sessionId - the session to erase.
  * @returns {Promise<string[]>} host paths actually removed.
  */
+async function eraseSegmentStore(ctx, sessionId) {
+  const persistence = serviceOf(ctx, 'sessionPersistence')
+  const paths = segmentStorePaths(persistence, dshHome(), sessionId)
+  const rows = await eraseFromSegmentStore(paths, sessionId, opLog)
+  if (!rows.ok) {
+    await opLog(`segment 段库清理未完成 ${sessionId}: ${rows.detail}`)
+    return { ok: false, detail: rows.detail, removed: rows.removed }
+  }
+  const removed = [...rows.removed]
+  removed.push(...(await eraseSegmentMarker(paths, sessionId, opLog)))
+  if (rows.removed.length > 0 || removed.length > 0) {
+    await opLog(`segment 段库清理完成 ${sessionId}: ${rows.detail}; 删除=${removed.join(' | ')}`)
+  }
+  return { ok: true, detail: rows.detail, removed }
+}
+
 async function erasePayload(ctx, sessionId) {
   const removed = await eraseSessionLog(sessionId)
   removed.push(...(await eraseProjcache(ctx, sessionId)))
   removed.push(...(await eraseSpill(sessionId)))
-  return removed
+  let segmentStore = { ok: true, detail: 'not-attempted', removed: [] }
+  try {
+    segmentStore = await eraseSegmentStore(ctx, sessionId)
+    removed.push(...segmentStore.removed)
+  } catch (error) {
+    segmentStore = { ok: false, detail: `segment cleanup threw: ${error?.message ?? error}`, removed: [] }
+    await opLog(`segment 段库清理异常 ${sessionId}: ${error?.message ?? error}`)
+  }
+  return { removed, segmentStore }
 }
 
 /** Read one JSON body; empty bodies resolve to {}. */
@@ -641,13 +670,19 @@ export function apply(ctx) {
           const registry = await forgetInRegistry(ctx, sessionId)
           await opLog(`registry 移除完成: workspaces=[${registry.workspaces.join('、')}] archived=${registry.archived} pinned=${registry.pinned}`)
 
-          // 3. Durable payload: the session directory + its cache record.
+          // 3. Durable payload: the session directory, its cache record, and
+          //    its rows in the 0.3+ SQLite Segment store (otherwise the list
+          //    keeps returning the session and it lands in "未分组").
           let removedPaths = []
+          let segmentStore = { ok: true, detail: 'not-attempted', removed: [] }
           try {
-            removedPaths = await erasePayload(ctx, sessionId)
+            const erased = await erasePayload(ctx, sessionId)
+            removedPaths = erased.removed
+            segmentStore = erased.segmentStore
           } catch (error) {
             // Registry is already consistent; report the payload failure but
             // do not roll the sidebar removal back.
+            segmentStore = { ok: false, detail: `payload cleanup threw: ${error?.message ?? error}`, removed: [] }
             await opLog(`载荷清理失败（注册表已移除）: ${error?.message ?? error}`)
             log(`会话载荷清理失败（注册表已移除）：${sessionId}`, error)
           }
@@ -666,7 +701,7 @@ export function apply(ctx) {
             }
             scheduleResidualPurge(ctx, sessionId)
           }
-          await opLog(`已删除会话 ${sessionId}，文件 ${removedPaths.length} 处: ${removedPaths.join(' | ')}`)
+          await opLog(`已删除会话 ${sessionId}，文件 ${removedPaths.length} 处: ${removedPaths.join(' | ')}；segment=${JSON.stringify(segmentStore)}`)
           log(`已删除会话 ${sessionId}（工作区：${registry.workspaces.join('、') || '未知'}，文件 ${removedPaths.length} 处，卸载=${unload.unloaded}）`)
           sendJson(res, 200, {
             ok: true,
@@ -676,6 +711,7 @@ export function apply(ctx) {
             unloaded: unload.unloaded,
             unloadDetail: unload.detail,
             hidden,
+            segmentStore,
           })
           return
         }
