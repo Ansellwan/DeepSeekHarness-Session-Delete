@@ -1468,6 +1468,15 @@ window.__ModuleLoader__.load({
       const cleanWorkspaceAndRemove = async (workspace) => {
         const result = await deleteBatch([...(workspace?.sessionIds ?? [])])
         if (result === null) return
+        // A partial batch keeps its group: the sessions that failed are still
+        // registered to it, and removing the group would spill them into
+        // Ungrouped while the toast claims a thorough clean. deleteBatch has
+        // already said "n deleted, m failed"; leave that message standing.
+        if (result.failed > 0) {
+          setTarget(null)
+          if (result.openDeleted) openFirstAliveWorkspace(workspace.workspaceId)
+          return
+        }
         let removed = false
         try {
           const workspaces = ctx?.get?.('workspaces')
