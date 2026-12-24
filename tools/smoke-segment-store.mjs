@@ -106,7 +106,7 @@ try {
   check(!existsSync(archiveFile), 'cold archive file is deleted')
 
   const markerRemoved = await eraseSegmentMarker(paths, SESSION, async (line) => { logs.push(line) })
-  check(markerRemoved.length === 1 && !existsSync(markerPath), 'matching routing marker is deleted')
+  check(markerRemoved.ok === true && markerRemoved.removed.length === 1 && !existsSync(markerPath), 'matching routing marker is deleted')
 
   const verify = new DatabaseSync(database, { readOnly: true })
   const one = (sql) => verify.prepare(sql).get()
@@ -151,7 +151,7 @@ try {
     OTHER,
     async (line) => { logs.push(line) },
   )
-  check(kept.length === 0 && existsSync(foreignMarker), 'routing marker naming another session is preserved')
+  check(kept.ok === false && kept.removed.length === 0 && existsSync(foreignMarker), 'routing marker naming another session is preserved and reported')
   check(readFileSync(foreignMarker, 'utf8').includes(SESSION), 'foreign marker content is untouched')
 
   if (failed) process.exitCode = 1

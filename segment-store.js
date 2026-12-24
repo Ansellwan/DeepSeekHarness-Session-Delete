@@ -175,26 +175,28 @@ export async function eraseFromSegmentStore(paths, sessionId, log) {
 }
 
 /**
- * Remove the routing record only after the rows are gone (or were already
- * absent). A record that names another session/database is left alone.
+ * Remove the routing record before the database rows are touched. A record
+ * that names another session/database (or cannot be read) is left alone and
+ * reported as a failure so the caller can stop without orphaning the marker.
  * @param {object} paths - result of {@link segmentStorePaths}.
  * @param {string} sessionId - the session to erase.
  * @param {(line: string) => Promise<void>} log - operation log sink.
- * @returns {Promise<string[]>} removed paths.
+ * @returns {Promise<{ok: boolean, removed: string[], detail: string}>} outcome.
  */
 export async function eraseSegmentMarker(paths, sessionId, log) {
   const removed = []
   const marker = await readMarker(paths.marker, sessionId)
-  if (!marker.present) return removed
+  if (!marker.present) return { ok: true, removed, detail: 'no-marker' }
   if (!marker.matches) {
     await log(`segment marker 不属于该会话，跳过: ${paths.marker}`)
-    return removed
+    return { ok: false, removed, detail: 'segment marker 不属于该会话（或无法读取）' }
   }
   try {
     await rm(paths.marker, { force: true })
     removed.push(paths.marker)
+    return { ok: true, removed, detail: 'removed' }
   } catch (error) {
     await log(`segment marker 删除失败 ${paths.marker}: ${error?.message ?? error}`)
+    return { ok: false, removed, detail: `segment marker cleanup failed: ${error?.message ?? error}` }
   }
-  return removed
 }

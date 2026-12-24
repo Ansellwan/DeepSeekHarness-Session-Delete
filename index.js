@@ -515,13 +515,21 @@ function scheduleResidualPurge(ctx, sessionId) {
 async function eraseSegmentStore(ctx, sessionId) {
   const persistence = serviceOf(ctx, 'sessionPersistence')
   const paths = segmentStorePaths(persistence, dshHome(), sessionId)
+  // Remove the routing marker FIRST: an orphan marker makes session.list()
+  // throw SESSION_STORAGE_MISSING for EVERY session. If the marker cannot be
+  // removed (locked, unreadable, or pointing at another session), stop before
+  // the database transaction touches any row.
+  const marker = await eraseSegmentMarker(paths, sessionId, opLog)
+  if (!marker.ok) {
+    await opLog(`segment marker 清理未完成 ${sessionId}: ${marker.detail}`)
+    return { ok: false, detail: marker.detail, removed: marker.removed }
+  }
   const rows = await eraseFromSegmentStore(paths, sessionId, opLog)
   if (!rows.ok) {
     await opLog(`segment 段库清理未完成 ${sessionId}: ${rows.detail}`)
-    return { ok: false, detail: rows.detail, removed: rows.removed }
+    return { ok: false, detail: rows.detail, removed: [...marker.removed, ...rows.removed] }
   }
-  const removed = [...rows.removed]
-  removed.push(...(await eraseSegmentMarker(paths, sessionId, opLog)))
+  const removed = [...marker.removed, ...rows.removed]
   if (rows.removed.length > 0 || removed.length > 0) {
     await opLog(`segment 段库清理完成 ${sessionId}: ${rows.detail}; 删除=${removed.join(' | ')}`)
   }
