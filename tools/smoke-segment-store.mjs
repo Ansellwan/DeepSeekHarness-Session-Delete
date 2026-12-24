@@ -340,6 +340,34 @@ try {
     verify.close()
   }
 
+  // ---- profile switched back to JSONL: the record still routes to SQLite ---
+  {
+    // The SQLite days left `<root>/.segments/` behind; the provider is JSONL
+    // again, so only its `root` is known and the default layout must find them.
+    const home = tempDir('back-to-jsonl')
+    const segments = join(home, '.segments')
+    mkdirSync(`${segments}/sessions.sqlite.cold`, { recursive: true })
+    const database = join(segments, 'sessions.sqlite')
+    const marker = join(segments, markerName(SESSION))
+    writeFileSync(marker, JSON.stringify({ id: SESSION, database }) + '\n')
+    const seed = new DatabaseSync(database)
+    seed.exec(SCHEMA_SQL)
+    seed.exec(ROWS_SQL)
+    seed.close()
+    const paths = segmentStorePaths({ root: home }, '/unused', SESSION)
+    check(paths.providerKnown === true && paths.sqliteEnabled === false, 'a provider without sqlite.path is JSONL after the switch back')
+    check(paths.marker === marker && paths.database === database, 'the default layout finds the record and store left by SQLite')
+    const outcome = await eraseSegmentSession(paths, SESSION, noop)
+    check(outcome.ok === true && outcome.supported === true && outcome.backend === 'sqlite' && outcome.detail === 'removed',
+      `a record left by SQLite is erased under a JSONL provider: ${JSON.stringify(outcome)}`)
+    check(!existsSync(marker) && !existsSync(`${marker}.deleting`), 'marker and tombstone are both gone after the switch back')
+    check(outcome.removed.includes(marker) && outcome.removed.includes('segments(1)'),
+      `removed lists the marker and the Segment count: ${outcome.removed.join(' | ')}`)
+    const verify = new DatabaseSync(database, { readOnly: true })
+    check(verify.prepare(`SELECT COUNT(*) AS n FROM sessions WHERE session_id = '${SESSION}'`).get().n === 0, 'the session row is deleted after the switch back')
+    verify.close()
+  }
+
   // ---- marker naming another session: nothing is touched ------------------
   {
     const foreign = buildStore('foreign')
