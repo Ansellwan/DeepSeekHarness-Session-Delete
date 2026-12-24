@@ -52,7 +52,17 @@ dsh plugin --profile desktop remove dsh-session-clean
 - It greys out by itself while that session is busy (replying, or waiting for your approval or answer).
 - Archived sessions can be deleted too — clearing the archive out is the main reason people install this.
 - One confirmation dialog, then it is done.
+- A **Select** action at the sidebar foot: enter batch selection, tick sessions or use **Select shown**, confirm once, and delete all selected sessions together.
 - A **Clean workspace** action at the sidebar foot: pick a workspace, see how many sessions it holds, confirm once, and every session in it is deleted in one go.
+
+### Multi-select batch delete
+
+Click **Select** at the sidebar foot to enter batch selection mode. Every deletable session gets a rounded checkbox before its title, and selected rows receive a quiet danger tint. Running, waiting-for-input and archived rows keep their native status dots and never show a checkbox. The expanded sidebar footer becomes the selection panel in place, so it never covers the message composer.
+
+- The panel shows **N selected** with **Select shown / Deselect shown**, **Clear**, **Delete N** and an exit control. **Select shown** only picks deletable sessions currently rendered in the list — collapsed / hidden rows and running sessions are excluded.
+- **Delete N** opens a confirmation listing the selected titles (plus a remainder count past six) and their workspaces. If the currently viewed session is included, the dialog says so and promises a fresh session afterwards.
+- Confirming runs the existing delete endpoint serially with a progress bar. Successful rows leave the selection immediately; failures list their exact reasons and stay selected.
+- `Esc` closes the confirmation; a running job locks the dialog. In the narrow rail the panel collapses to a count badge that exits batch mode on click.
 
 ### Cleaning a whole workspace
 
@@ -91,7 +101,7 @@ The shipped **Delete workspace** action and the panel's **Clean** do different t
 
 | | |
 |---|---|
-| ✅ Deleted | The conversation itself, its cached title / outline / token stats, oversized tool output spilled to disk, and its entries in the sidebar bookkeeping (grouping, pin, archive) |
+| ✅ Deleted | The conversation itself, its row and exclusive Segments/events in the DSH 0.3+ SQLite Segment store (Segments shared with a fork are kept), its routing marker, cached title / outline / token stats, oversized tool output spilled to disk, and its entries in the sidebar bookkeeping (grouping, pin, archive) |
 | ❌ Left alone | Attachments under `~/.dsh/attachments/` — they are stored by content hash and can be shared by several conversations, so deleting one session's copy could damage another conversation |
 | ❌ Left alone | This plugin's own log (`~/.dsh/logs/session-delete.log`) — it records what was deleted |
 | ❌ Left alone | Copies that other plugins make into their own databases |
@@ -111,15 +121,15 @@ Until the DSH process exits, an empty session object stays in memory — DSH off
 ### Permissions & privacy
 
 - Opens one **local-only** HTTP route inside your own DSH process, behind DSH's own connection trust check — outside connections cannot reach it.
-- Deletes only that one session's own files: `~/.dsh/sessions/…`, `~/.dsh/storages/session_projcache/…`, and its spilled-output folder inside the temp directory.
+- Deletes only that one session's own data: `~/.dsh/sessions/…`, its rows in `~/.dsh/sessions/.segments/sessions.sqlite`, `~/.dsh/storages/session_projcache/…`, and its spilled-output folder inside the temp directory.
 - No network calls, no telemetry, no external services.
 
 ### Compatibility
 
 | | |
 |---|---|
-| DeepSeek Harness | desktop `0.2.0-rc.2` tested at launch; `0.2.2-rc.5` — the author's daily driver |
-| Profile | **desktop: tested and supported.** Web-surface profiles (browser-form `dsh web`): expected to work (only web-surface APIs are used, no desktop-only calls) but **not separately tested — try at your own risk and report back** |
+| DeepSeek Harness | desktop `0.2.0-rc.2` tested at launch; `0.2.2-rc.5` — the author's daily driver; `0.3.0-rc.4` — SQLite Segment cleanup + batch delete, tested on a web profile |
+| Profile | **desktop: tested and supported.** Web-surface profiles (browser-form `dsh web`): multi-select batch delete and 0.3 SQLite cleanup verified on `0.3.0-rc.4`; other web builds remain expected-to-work but not individually tested — try at your own risk and report back |
 | Node | ≥ 18 (ships with the DSH runtime) |
 | Capability class | 界面与体验 (UI & experience) |
 
@@ -129,13 +139,16 @@ Until the DSH process exits, an empty session object stays in memory — DSH off
   - Registers one `order: 500` row in the official `sidebar.workspaces.session.menu.item` slot list — the same list the built-in rows use (`pin=100 / rename=200 / fork=300 / archive=400`), an officially supported extension point.
   - Busy state comes from the host-injected `useSessionStatus` snapshot.
   - The confirmation dialog lives in the frame-wide `shell.overlay` slot, so closing the menu cannot kill it.
+  - Registers a leading checkbox in `sidebar.session.row.leading` (only idle, non-archived, non-blank rows render it); the footer action publishes deletable sessions into a module-level selection store read by `useSyncExternalStore`, and the footer renders the count/Select shown/Clear/Delete panel.
 - **Host half (`index.js`)**
   - Registers a private `/_dsh-session-clean` route that re-probes the session before deleting.
-  - Deletion runs in a fixed three-step order:
+  - Deletion runs in a fixed order:
     1. Unload the session from the Host's live store.
     2. Remove it from the workspace registry (global archive / pinned sets + each workspace's session list).
     3. Erase the durable files (log directory, `session_projcache` record, spill directory).
+    4. On DSH 0.3+, clean the SQLite Segment store (`segment-store.js`): inside one transaction delete the session row and its exclusive Segments / `events` / derived tables / `segment_paths` / cold archive, restore the temporarily dropped delete guards, then remove the matching SHA-256 routing marker. Segments still referenced by another session after a fork are kept. Cleanup failures are returned in the response instead of being reported as a clean delete.
   - Registry writes go through the same open storage-domain handle the registry itself holds — writes persist and emit the change event the sidebar refreshes from.
+- **Batch delete call chain**: `sidebar.session.row.leading` only mounts for idle, non-archived, non-blank rows; running rows keep the native status dot and are never selectable. Batch execution reuses the existing `/_dsh-session-clean/delete` route serially so every session keeps its own transaction and failure boundary. Older DSH builds without the `sidebar.session.row.leading` slot simply do not mount the multi-select controls; single delete and workspace cleanup keep working.
 - **Unloading a resident session** uses the framework's own teardown primitive, `SessionStore.liveEntryFor(session).detach()` — the same `store.delete` + `session/disposed` an owner's unload performs. That event is what the session controller turns into `api-session/removed`, which makes the browser drop the row for real and closes the session's log writer, so the transcript cannot be re-persisted. `liveEntryFor` / `detachEntered` are internal (absent from the generated API catalog), so each step is capability-probed; any failure falls back to a reported hide instead of a silent lie.
 - **The projection cache needs its own handling**: it is a self-healing write-behind cache whose real domain table is `sessions`, keyed by the full session id. Removing the key through the live domain — not just the backing file — is what stops the next checkpoint from recreating the document.
 - **Upgrades stay safe**: no `app.asar` patching and no overriding of official loader rows.
@@ -180,7 +193,17 @@ dsh plugin --profile desktop remove dsh-session-clean
 - 会话正在干活时（回复中，或等你审批 / 回答）**自动变灰**，点不动
 - **已归档的会话一样能删**——清库存最好用
 - 删除前弹一次确认框，确认后才动手
+- 侧栏底部多一个「**多选**」入口：进入批量选择，逐个勾选或「全选当前」，确认一次删掉所选会话
 - 侧栏底部多一个「**清理分组**」入口：选一个分组、看清会话数量、确认一次，整组会话一次删完
+
+### 多选批量删除
+
+点侧栏底部的「多选」进入批量选择模式：每个可删会话左边出现圆形复选框，已选行带淡红底；运行中、等待审批/回答以及归档的会话保留原状态点，不显示复选框。展开的侧栏底部就地变成选择面板，不遮挡消息输入框。
+
+- 面板显示「已选 N 项」，提供「全选当前」「清空」「删除 N 项」和退出按钮；「全选当前」只选当前列表里实际显示且可删的会话，不包含折叠/未展开项和运行中的会话
+- 点「删除 N 项」后，确认框列出所选会话标题（超过 6 个显示剩余数量）和所属工作区；如果其中包含当前正在查看的会话，会明确提示删除后自动新建会话
+- 确认后逐项调用原有删除接口并显示进度；成功的会话立即从选择中移除，失败项列出具体原因并保留在列表里
+- 支持 `Esc` 关闭确认框；任务进行中锁定对话框；窄侧栏（rail）下会折叠成一个带数量的角标按钮，点击即可退出批量模式
 
 ### 清理整个分组
 
@@ -219,7 +242,7 @@ dsh plugin --profile desktop remove dsh-session-clean
 
 | | |
 |---|---|
-| ✅ 会删 | 这段对话本身，它的标题 / 大纲 / token 统计等缓存，工具输出过长时落盘的溢出文件，以及它在侧栏里的各种登记（分组、置顶、归档） |
+| ✅ 会删 | 这段对话本身，DSH 0.3+ SQLite 段库中属于它的 `sessions` 行、独占段 / 事件与路由标记（分叉共享的段保留），它的标题 / 大纲 / token 统计等缓存，工具输出过长时落盘的溢出文件，以及它在侧栏里的各种登记（分组、置顶、归档） |
 | ❌ 不动 | `~/.dsh/attachments/` 里的附件原件——它们按内容存一份，多个会话可能共用同一份，按会话删会连累别的对话 |
 | ❌ 不动 | 本插件自己的日志（`~/.dsh/logs/session-delete.log`，记录删过谁、删了哪些文件） |
 | ❌ 不动 | 其他插件自己抄到各自数据库里的副本 |
@@ -239,15 +262,15 @@ dsh plugin --profile desktop remove dsh-session-clean
 ### 权限与隐私
 
 - 只在你自己的 DSH 进程里开一个**仅本机**可用的接口，并走 DSH 官方同一道连接信任检查，外部连不进来
-- 只删这一个会话自己的文件：`~/.dsh/sessions/…`、`~/.dsh/storages/session_projcache/…`，以及临时目录里属于它的溢出文件目录
+- 只删这一个会话自己的数据：`~/.dsh/sessions/…`、`~/.dsh/sessions/.segments/sessions.sqlite` 中归属于它的行、`~/.dsh/storages/session_projcache/…`，以及临时目录里属于它的溢出文件目录
 - 无网络请求、无遥测、无外部服务
 
 ### 兼容性
 
 | | |
 |---|---|
-| DeepSeek Harness | 桌面版 `0.2.0-rc.2`（首发实测）；`0.2.2-rc.5`（作者日常使用、持续实测） |
-| Profile | **desktop：已实测、正式支持。** Web 形态 profile（`dsh web` 浏览器形态）：按设计可用（只用到 Web 面 API，无桌面端专属调用），但**未单独实测——请自行尝试并反馈遇到的问题** |
+| DeepSeek Harness | 桌面版 `0.2.0-rc.2`（首发实测）；`0.2.2-rc.5`（作者日常使用、持续实测）；`0.3.0-rc.4`（SQLite 段库清理与多选批量删除，Web profile 实测） |
+| Profile | **desktop：已实测、正式支持。** Web 形态 profile（`dsh web` 浏览器形态）：多选批量删除与 0.3 SQLite 段库清理已在 `0.3.0-rc.4` 实测；其他 Web 版本仍按设计可用、未逐一实测——请自行尝试并反馈 |
 | Node | ≥ 18（DSH 运行时自带） |
 | 能力分类 | 界面与体验 |
 
@@ -259,11 +282,17 @@ dsh plugin --profile desktop remove dsh-session-clean
   - 确认弹窗挂在框架级 `shell.overlay` 槽位——菜单关闭不会连带销毁弹窗
 - **宿主半（`index.js`）**
   - 注册私有路由 `/_dsh-session-clean`，删除前先重探会话活动
-  - 删除按固定三步顺序执行：
+  - 删除按固定顺序执行：
     1. 把仍驻留内存的会话从宿主活动存储中卸载
     2. 从工作区注册表移除（全局归档 / 置顶集 + 各工作区会话列表）
     3. 清理落盘数据（会话目录、`session_projcache` 投影缓存记录、spill 溢出目录）
+    4. DSH 0.3+ 再清 SQLite 段库（`segment-store.js`）：事务内删除会话行与仅属于它的段 / `events` / 派生表 / `segment_paths` / 冷归档，恢复临时移除的删除保护触发器，最后删除匹配的 SHA-256 路由标记；分叉共享的段保留。失败会随响应返回，不伪装成彻底删除
   - 注册表写入走注册表自己已打开的同一个存储域句柄——写即持久化并发出变更事件，侧栏据此刷新
+- **多选批量删除**
+  - 通过 `sidebar.session.row.leading` 槽位在空闲、非归档、非空白行渲染圆形复选框；运行中行保留原生状态点
+  - 只有侧栏底部动作能拿到 `useSessions` / `useWorkspaces` / `useSessionStatus`，所以它把可删性发布到模块级选择仓库；行复选框用 `useSyncExternalStore` 订阅自己那一位，底部面板负责计数、全选当前与清空
+  - 批量执行复用现有 `/_dsh-session-clean/delete` 串行提交，每项独立事务与错误边界；失败的会话留在选择中并列出原因
+  - 依赖 `sidebar.session.row.leading`；较旧的 DSH 若没有这个槽位，多选入口和相关控件不会挂载，原有单删与清理分组不受影响
 - **卸载活会话**：用框架自己的拆除原语 `SessionStore.liveEntryFor(session).detach()`——即属主卸载时执行的同一段 `store.delete` + `session/disposed`。该事件被会话控制器转成 `api-session/removed`，客户端据此真的把那一行删掉，同时关闭该会话的日志写入器，对话记录不会被重新落盘。`liveEntryFor` / `detachEntered` 属内部成员（不在生成的 API catalog 里），因此每一步都先做能力探测，失败就退化为「如实汇报的隐藏」，不做无声的假删除。
 - **投影缓存为什么单独处理**：它是「写回型自愈缓存」，域内真正的表名是 `sessions`、键为完整会话 id。必须通过活动域删键——只删文件不够，域内存里那行还在，下一次检查点会把文件重新写出来。
 - **升级安全**：不修改 `app.asar`，不 patch 任何官方装载行。
