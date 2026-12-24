@@ -44,8 +44,9 @@ window.__ModuleLoader__.load({
         doneUnloaded: '会话已删除：数据已清除，列表里也不会再出现',
         doneSegmentStale: '会话已删除，但底层段库没有清理干净：{detail}（刷新后可能仍会出现，请重启后再删一次）',
         donePayloadStale: '会话已从列表移除，但有数据文件没能删干净：{detail}（稍后可以再删一次）',
-        doneLive: '数据已删除，但这次没能把会话彻底移除：先临时藏了起来（切到「显示已归档」能看到），重启 DSH 后彻底消失',
-        failed: '删除失败：{message}',
+       doneLive: '数据已删除，但这次没能把会话彻底移除：先临时藏了起来（切到「显示已归档」能看到），重启 DSH 后彻底消失',
+        doneLiveVisible: '数据已删除，但这次既没能移除也没能藏住这个会话：它还留在列表里，重启 DSH 后再删一次（期间别在里面继续聊，会重新写入）',
+       failed: '删除失败：{message}',
         cleanupFooter: '清理分组',
         cleanupTitle: '清理会话分组',
         cleanupDesc: '选择一个分组，删除它下面的全部会话。此操作不可恢复，运行中的会话会被整批拦下。',
@@ -56,8 +57,10 @@ window.__ModuleLoader__.load({
         cleanupAction: '清空',
         cleanupConfirmTitle: '清空「{title}」的全部会话？',
         cleanupConfirmDesc: '将永久删除该分组下的 {n} 个会话及其本地数据，删除后无法恢复。',
-        cleanupBusyBlocked: '有 {n} 个会话正在运行，已整批取消：请等它们结束再来',
-        cleanupWorking: '正在删除 {done}/{total}…',
+       cleanupBusyBlocked: '有 {n} 个会话正在运行，已整批取消：请等它们结束再来',
+        cleanupPrecheckFailed: '删除前预检没通过：{detail}（整批未执行，稍后再试）',
+        cleanupPrecheckUnreachable: '联系不上宿主',
+       cleanupWorking: '正在删除 {done}/{total}…',
         cleanupDone: '已删除 {n} 个会话',
         cleanupPartial: '已删除 {n} 个，失败 {m} 个',
         cleanupClose: '关闭',
@@ -91,10 +94,14 @@ window.__ModuleLoader__.load({
         batchConfirmMore: '还有 {n} 个会话未显示',
         batchProgress: '正在删除 {done}/{total}…',
         batchWorking: '正在批量删除…',
-        batchFailureTitle: '已删除 {ok} 个，{failed} 个未删除',
-        batchFailureDesc: '未删除的会话会保留在列表中；运行中的会话请等它结束后再试。',
-        batchDone: '已删除 {n} 个会话',
-        batchDismiss: '知道了',
+       batchFailureTitle: '已删除 {ok} 个，{failed} 个未删除',
+        batchFailureTitle: '已删除 {ok} 个，{failed} 个未完成',
+        batchFailureDesc: '未完成的原因见下方：运行中的请等它结束后再试；已从列表移除但有残留的，稍后再删一次就能清掉。',
+       batchDone: '已删除 {n} 个会话',
+       batchDismiss: '知道了',
+        batchBlockedTitle: '有 {n} 个会话正在运行，整批未执行',
+        batchBlockedDesc: '一个都没删。运行中的会话仍保持选中，等它们结束或先取消勾选再试。',
+        batchPrecheckTitle: '删除前预检没通过，整批未执行',
         untitledSession: '未命名会话',
       },
       en: {
@@ -111,8 +118,9 @@ window.__ModuleLoader__.load({
         doneUnloaded: 'Session deleted: the data is gone and it will not come back in the list',
         doneSegmentStale: 'Session deleted, but its segment store cleanup did not finish: {detail} (it may reappear after refresh; retry after a restart)',
         donePayloadStale: 'Session removed from the list, but some data files could not be deleted: {detail} (you can retry later)',
-        doneLive: 'The data is deleted, but the session itself could not be fully removed this time: it is hidden for now (visible under “show archived”) and disappears for good after a DSH restart',
-        failed: 'Delete failed: {message}',
+       doneLive: 'The data is deleted, but the session itself could not be fully removed this time: it is hidden for now (visible under “show archived”) and disappears for good after a DSH restart',
+        doneLiveVisible: 'The data is deleted, but the session could neither be removed nor hidden: it stays in the list — delete it again after a DSH restart (avoid chatting in it meanwhile; that would write it back)',
+       failed: 'Delete failed: {message}',
         cleanupFooter: 'Clean workspace',
         cleanupTitle: 'Clean a workspace',
         cleanupDesc: 'Pick a workspace and delete every session it owns. This cannot be undone; a batch containing any running session is refused as a whole.',
@@ -123,8 +131,10 @@ window.__ModuleLoader__.load({
         cleanupAction: 'Clean',
         cleanupConfirmTitle: 'Delete every session in “{title}”?',
         cleanupConfirmDesc: 'This permanently deletes the {n} session(s) in that workspace and their local data. It cannot be undone.',
-        cleanupBusyBlocked: '{n} session(s) are running, so the whole batch was cancelled — try again once they finish',
-        cleanupWorking: 'Deleting {done}/{total}…',
+       cleanupBusyBlocked: '{n} session(s) are running, so the whole batch was cancelled — try again once they finish',
+        cleanupPrecheckFailed: 'Pre-flight check failed: {detail} (nothing was deleted; try again later)',
+        cleanupPrecheckUnreachable: 'host unreachable',
+       cleanupWorking: 'Deleting {done}/{total}…',
         cleanupDone: 'Deleted {n} session(s)',
         cleanupPartial: 'Deleted {n}, {m} failed',
         cleanupClose: 'Close',
@@ -158,10 +168,14 @@ window.__ModuleLoader__.load({
         batchConfirmMore: 'and {n} more',
         batchProgress: 'Deleting {done}/{total}…',
         batchWorking: 'Deleting selected sessions…',
-        batchFailureTitle: 'Deleted {ok}, {failed} not deleted',
-        batchFailureDesc: 'Sessions that were not deleted stay in the list; wait for running ones to stop and try again.',
-        batchDone: 'Deleted {n} session(s)',
-        batchDismiss: 'Done',
+       batchFailureTitle: 'Deleted {ok}, {failed} not deleted',
+        batchFailureTitle: 'Deleted {ok}, {failed} not completed',
+        batchFailureDesc: 'Reasons are listed below: wait for running sessions to finish; sessions removed from the list with leftover files can be deleted again later.',
+       batchDone: 'Deleted {n} session(s)',
+       batchDismiss: 'Done',
+        batchBlockedTitle: '{n} session(s) are running, so nothing was deleted',
+        batchBlockedDesc: 'Nothing was deleted. The running sessions stay selected — wait for them to finish or untick them first.',
+        batchPrecheckTitle: 'Pre-flight check failed, nothing was deleted',
         untitledSession: 'Untitled session',
       },
     }
@@ -307,8 +321,8 @@ window.__ModuleLoader__.load({
       if (payload?.payload?.ok === false) {
         return { key: 'donePayloadStale', detail: payload?.payload?.detail ?? '' }
       }
-      if (payload?.live === true) return { key: 'doneLive', detail: '' }
-      return null
+      if (payload?.live === true) return { key: payload?.hidden === true ? 'doneLive' : 'doneLiveVisible', detail: '' }
+     return null
     }
 
     /* ------------------------------------------------------------------ *
@@ -945,12 +959,30 @@ window.__ModuleLoader__.load({
       const runBatch = async (requestToken, items) => {
         const openBefore = new Set(items.filter((item) => isMainViewOpen(ctx, item.id)).map((item) => item.id))
         const preferredWorkspaceId = items.find((item) => openBefore.has(item.id) && item.workspaceId)?.workspaceId || ''
-        let ok = 0
-        let deletedOpen = false
-        const failures = []
-        setRun({
-          token: requestToken,
-          phase: 'running',
+       let ok = 0
+       let deletedOpen = false
+       const failures = []
+        // Pre-flight, the same gate as the cleanup panel: a batch holding any
+        // running member is refused as a whole before the first /delete, so
+        // the user is not told about a 409 three sessions in.
+        const precheck = await fetch(`/_dsh-session-clean/precheck?sessionIds=${items.map((item) => encodeURIComponent(item.id)).join(',')}`, {
+          credentials: 'same-origin',
+        }).then((response) => response.json()).catch(() => ({}))
+        if (precheck?.ok !== true) {
+          const busy = Array.isArray(precheck?.busy) ? precheck.busy : null
+          setRun({
+            token: requestToken,
+            phase: 'blocked',
+            items,
+            blocked: busy !== null
+              ? { kind: 'busy', ids: busy.map((entry) => entry?.sessionId).filter((id) => typeof id === 'string') }
+              : { kind: 'error', detail: precheck?.error ?? t('cleanupPrecheckUnreachable') },
+          })
+          return
+        }
+       setRun({
+         token: requestToken,
+         phase: 'running',
           items,
           progress: { done: 0, total: items.length },
           ok: 0,
@@ -1039,6 +1071,44 @@ window.__ModuleLoader__.load({
             h('p', { className: 'dsh-sd-desc' }, t('batchProgress', { done, total })),
             h('div', { className: 'dsh-sd-batch-progress', 'aria-hidden': 'true' },
               h('span', { style: { width: `${percent}%` } }))))
+        } else if (activeRun?.phase === 'blocked') {
+          // Pre-flight refusal: nothing reached /delete, so the dialog says
+          // exactly that, names the running members, and keeps the selection.
+          const blocked = activeRun.blocked
+          const blockedTitle = blocked.kind === 'busy'
+            ? t('batchBlockedTitle', { n: blocked.ids.length })
+            : t('batchPrecheckTitle')
+          const blockedDesc = blocked.kind === 'busy'
+            ? t('batchBlockedDesc')
+            : t('cleanupPrecheckFailed', { detail: blocked.detail })
+          const blockedItems = items.filter((item) => blocked.ids?.includes(item.id))
+          dialogNode = h('div', {
+            className: 'dsh-sd-overlay dsh-sd-batch-overlay',
+            role: 'presentation',
+          }, h('div', {
+            className: 'dsh-sd-dialog',
+            role: 'dialog',
+            'aria-modal': true,
+            'aria-label': blockedTitle,
+          },
+            h('h2', { className: 'dsh-sd-title' }, blockedTitle),
+            h('p', { className: 'dsh-sd-desc' }, blockedDesc),
+            blockedItems.length > 0
+              ? h('div', { className: 'dsh-sd-batch-failures' },
+                blockedItems.map((item) => h('div', {
+                  className: 'dsh-sd-batch-failure',
+                  key: item.id,
+                },
+                  h('strong', { title: item.title }, item.title),
+                  h('span', null, t('confirmBusy')))))
+              : null,
+            h('div', { className: 'dsh-sd-footer' },
+              h('button', {
+                type: 'button',
+                className: 'dsh-sd-btn',
+                autoFocus: true,
+                onClick: dismiss,
+              }, t('batchDismiss')))))
         } else if (activeRun?.phase === 'result') {
           dialogNode = h('div', {
             className: 'dsh-sd-overlay dsh-sd-batch-overlay',
@@ -1390,11 +1460,14 @@ window.__ModuleLoader__.load({
           const precheck = await fetch(`/_dsh-session-clean/precheck?sessionIds=${query}`, {
             credentials: 'same-origin',
           }).then((response) => response.json()).catch(() => ({}))
-          if (precheck?.ok !== true) {
-            const busy = Array.isArray(precheck?.busy) ? precheck.busy.length : sessionIds.length
-            setError(t('cleanupBusyBlocked', { n: busy }))
-            return null
-          }
+         if (precheck?.ok !== true) {
+            // Only a real busy report says "running"; a 400 (over the limit,
+            // bad id) or an unreachable host must not masquerade as one.
+            setError(Array.isArray(precheck?.busy)
+              ? t('cleanupBusyBlocked', { n: precheck.busy.length })
+              : t('cleanupPrecheckFailed', { detail: precheck?.error ?? t('cleanupPrecheckUnreachable') }))
+           return null
+         }
           let ok = 0
           let failed = 0
           setProgress({ done: 0, total: sessionIds.length })
