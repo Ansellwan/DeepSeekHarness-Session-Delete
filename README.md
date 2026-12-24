@@ -133,6 +133,21 @@ Until the DSH process exits, an empty session object stays in memory — DSH off
 | Node | ≥ 18 (ships with the DSH runtime) |
 | Capability class | 界面与体验 (UI & experience) |
 
+### Storage backend compatibility
+
+DSH keeps sessions as JSONL by default; a profile that explicitly enables `@deepseek-ai/dsh-session-persistence-sqlite` stores them in a SQLite Segment store instead. Both are supported and told apart automatically at delete time — nothing to configure:
+
+- **SQLite not enabled (default):** only the session directory, its cache record and its spilled files are deleted; no Segment store file is touched.
+- **SQLite enabled:** the session's rows, exclusive Segments and routing marker are removed on top (Segments shared with a fork are kept).
+- **Unknown store schema** (e.g. DSH changed the layout after an upgrade): the store is not touched at all and you are told; delete again once the plugin supports that schema.
+- **The store step fails** (file in use, database locked): the routing marker is put back unchanged, the session stays in the list, and deleting it again later works.
+- **A data file cannot be deleted:** it is reported on its own and does not count as success — in multi-select and workspace cleanup too.
+
+Two limits:
+
+- Several DSH processes writing the same storage directory at once (e.g. the desktop app and `dsh web` together) are not supported.
+- Profiles that share one sessions directory must use the same storage backend and the same plugin version.
+
 ### Technical notes (safe to skip)
 
 - **Client half (`client.js`)**
@@ -146,7 +161,7 @@ Until the DSH process exits, an empty session object stays in memory — DSH off
     1. Unload the session from the Host's live store.
     2. Remove it from the workspace registry (global archive / pinned sets + each workspace's session list).
     3. Erase the durable files (log directory, `session_projcache` record, spill directory).
-    4. On DSH 0.3+, clean the SQLite Segment store (`segment-store.js`): inside one transaction delete the session row and its exclusive Segments / `events` / derived tables / `segment_paths` / cold archive, restore the temporarily dropped delete guards, then remove the matching SHA-256 routing marker. Segments still referenced by another session after a fork are kept. Cleanup failures are returned in the response instead of being reported as a clean delete.
+    4. On DSH 0.3+, clean the SQLite Segment store (`segment-store.js`): preflight the store (`user_version` / `application_id`) and touch nothing when it is not a schema this plugin knows; rename the matching SHA-256 routing marker to a tombstone, then inside one transaction delete the session row and its exclusive Segments / `events` / derived tables / `segment_paths` / cold archive and restore the temporarily dropped delete guards; after the commit the tombstone goes, and a failed transaction renames the marker back. A profile that never enabled SQLite skips this step entirely. Segments still referenced by another session after a fork are kept. Cleanup failures are returned in the response instead of being reported as a clean delete.
   - Registry writes go through the same open storage-domain handle the registry itself holds — writes persist and emit the change event the sidebar refreshes from.
 - **Batch delete call chain**: `sidebar.session.row.leading` only mounts for idle, non-archived, non-blank rows; running rows keep the native status dot and are never selectable. Batch execution reuses the existing `/_dsh-session-clean/delete` route serially so every session keeps its own transaction and failure boundary. Older DSH builds without the `sidebar.session.row.leading` slot simply do not mount the multi-select controls; single delete and workspace cleanup keep working.
 - **Unloading a resident session** uses the framework's own teardown primitive, `SessionStore.liveEntryFor(session).detach()` — the same `store.delete` + `session/disposed` an owner's unload performs. That event is what the session controller turns into `api-session/removed`, which makes the browser drop the row for real and closes the session's log writer, so the transcript cannot be re-persisted. `liveEntryFor` / `detachEntered` are internal (absent from the generated API catalog), so each step is capability-probed; any failure falls back to a reported hide instead of a silent lie.
@@ -274,6 +289,21 @@ dsh plugin --profile desktop remove dsh-session-clean
 | Node | ≥ 18（DSH 运行时自带） |
 | 能力分类 | 界面与体验 |
 
+### 存储后端兼容性
+
+DSH 默认用 JSONL 保存会话；在 profile 里显式启用 `@deepseek-ai/dsh-session-persistence-sqlite` 后改存 SQLite 段库。两种情况插件都支持，删除时自动识别，不需要任何配置：
+
+- **没启用 SQLite（默认）**：只删会话目录、缓存记录和溢出文件，不会碰任何段库文件。
+- **启用了 SQLite**：另外清掉该会话在段库里的行、独占段和路由标记（分叉共享的段保留）。
+- **段库版本不认识时**（例如 DSH 升级后表结构变了）：段库一个字节都不碰，只提示；等插件适配后再删。
+- **段库那一步失败时**（文件被占用、数据库被锁）：路由标记原样放回，会话还在列表里，稍后再删一次即可。
+- **数据文件删不掉时**：单独提示哪些没删掉，不算成功；多选批删和清理分组同样计入失败。
+
+两条限制：
+
+- 不支持多个 DSH 进程同时写同一个存储目录（例如同时开桌面版和 `dsh web`）。
+- 共用同一个 sessions 目录的 profile，必须使用同一种存储后端和同一版本的插件。
+
 ### 技术说明（普通用户可跳过）
 
 - **客户端半（`client.js`）**
@@ -286,7 +316,7 @@ dsh plugin --profile desktop remove dsh-session-clean
     1. 把仍驻留内存的会话从宿主活动存储中卸载
     2. 从工作区注册表移除（全局归档 / 置顶集 + 各工作区会话列表）
     3. 清理落盘数据（会话目录、`session_projcache` 投影缓存记录、spill 溢出目录）
-    4. DSH 0.3+ 再清 SQLite 段库（`segment-store.js`）：事务内删除会话行与仅属于它的段 / `events` / 派生表 / `segment_paths` / 冷归档，恢复临时移除的删除保护触发器，最后删除匹配的 SHA-256 路由标记；分叉共享的段保留。失败会随响应返回，不伪装成彻底删除
+    4. 启用了 DSH 0.3+ 的 SQLite 段库时再清段库（`segment-store.js`）：先确认段库版本认识（`user_version` / `application_id`），不认识就一个字节都不碰；把匹配的 SHA-256 路由标记改名为墓碑，再在事务内删除会话行与仅属于它的段 / `events` / 派生表 / `segment_paths` / 冷归档，并恢复临时移除的删除保护触发器（分叉共享的段保留）；提交后删掉墓碑，事务失败则把路由标记改回原名。没启用 SQLite 时这一步直接跳过。段库或数据文件没清理干净都会随响应返回，不伪装成彻底删除
   - 注册表写入走注册表自己已打开的同一个存储域句柄——写即持久化并发出变更事件，侧栏据此刷新
 - **多选批量删除**
   - 通过 `sidebar.session.row.leading` 槽位在空闲、非归档、非空白行渲染圆形复选框；运行中行保留原生状态点

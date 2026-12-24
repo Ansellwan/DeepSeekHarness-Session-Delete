@@ -43,6 +43,7 @@ window.__ModuleLoader__.load({
         done: '会话已删除',
         doneUnloaded: '会话已删除：数据已清除，列表里也不会再出现',
         doneSegmentStale: '会话已删除，但底层段库没有清理干净：{detail}（刷新后可能仍会出现，请重启后再删一次）',
+        donePayloadStale: '会话已从列表移除，但有数据文件没能删干净：{detail}（稍后可以再删一次）',
         doneLive: '数据已删除，但这次没能把会话彻底移除：先临时藏了起来（切到「显示已归档」能看到），重启 DSH 后彻底消失',
         failed: '删除失败：{message}',
         cleanupFooter: '清理分组',
@@ -109,6 +110,7 @@ window.__ModuleLoader__.load({
         done: 'Session deleted',
         doneUnloaded: 'Session deleted: the data is gone and it will not come back in the list',
         doneSegmentStale: 'Session deleted, but its segment store cleanup did not finish: {detail} (it may reappear after refresh; retry after a restart)',
+        donePayloadStale: 'Session removed from the list, but some data files could not be deleted: {detail} (you can retry later)',
         doneLive: 'The data is deleted, but the session itself could not be fully removed this time: it is hidden for now (visible under “show archived”) and disappears for good after a DSH restart',
         failed: 'Delete failed: {message}',
         cleanupFooter: 'Clean workspace',
@@ -289,6 +291,26 @@ window.__ModuleLoader__.load({
       return ctx.locale.bind(NS)
     }
 
+    /**
+     * A `200 / ok:true` delete is not always a complete one: the Host takes
+     * the session out of the list first and reports in the body what it could
+     * not erase. Name the first degradation in the same words everywhere
+     * (single delete, batch delete, workspace cleanup) so none of them counts
+     * such a delete as clean.
+     * @param {object} payload - `/delete` response body.
+     * @returns {{ key: string, detail: string } | null} toast key and detail, or null when nothing degraded.
+     */
+    function degradedDeleteOutcome(payload) {
+      if (payload?.segmentStore?.ok === false) {
+        return { key: 'doneSegmentStale', detail: payload?.segmentStore?.detail ?? '' }
+      }
+      if (payload?.payload?.ok === false) {
+        return { key: 'donePayloadStale', detail: payload?.payload?.detail ?? '' }
+      }
+      if (payload?.live === true) return { key: 'doneLive', detail: '' }
+      return null
+    }
+
     /* ------------------------------------------------------------------ *
      * Module-level request store: the menu row files a delete request here,
      * the shell.overlay occupant renders it. Outliving the menu is the
@@ -461,14 +483,15 @@ window.__ModuleLoader__.load({
           if (!response.ok || payload?.ok !== true) {
             throw new Error(payload?.error ?? `HTTP ${response.status}`)
           }
-          // Three honest outcomes, never one blanket "deleted": the Host
-          // unloaded the session for real / it stayed resident and was only
-          // hidden (degraded probe) / it was already cold.
+          // Honest outcomes, never one blanket "deleted": the Host unloaded
+          // the session for real / it stayed resident and was only hidden
+          // (degraded probe) / it was already cold / the Segment store or some
+          // payload files stayed behind (reported in the body).
           const unloaded = payload?.unloaded === true
           const stillLive = payload?.live === true
-          const segmentFailed = payload?.segmentStore?.ok === false
-          setToast(t(segmentFailed ? 'doneSegmentStale' : unloaded ? 'doneUnloaded' : stillLive ? 'doneLive' : 'done',
-            { detail: payload?.segmentStore?.detail ?? '' }))
+          const degraded = degradedDeleteOutcome(payload)
+          setToast(t(degraded?.key ?? (unloaded ? 'doneUnloaded' : stillLive ? 'doneLive' : 'done'),
+            { detail: degraded?.detail ?? '' }))
           settleRequest()
           // Re-pull the session baseline: a *cold* delete leaves no unload
           // event behind, so without this the dead row lingers in the client
@@ -946,6 +969,10 @@ window.__ModuleLoader__.load({
             if (!response.ok || payload?.ok !== true) {
               throw new Error(payload?.error ?? `HTTP ${response.status}`)
             }
+            // The Host answers ok:true for a delete that only partly landed;
+            // such a session stays selected and is listed with the reason.
+            const degraded = degradedDeleteOutcome(payload)
+            if (degraded !== null) throw new Error(t(degraded.key, { detail: degraded.detail }))
             ok += 1
             if (openBefore.has(item.id)) deletedOpen = true
             selectionStore.removeSelected(item.id)
@@ -1380,7 +1407,8 @@ window.__ModuleLoader__.load({
                 body: JSON.stringify({ sessionId: sessionIds[index] }),
               })
               const payload = await response.json().catch(() => ({}))
-              if (response.ok && payload?.ok === true) ok += 1
+              // A partly-landed delete (Segment store / payload / still live) is a failure here too.
+              if (response.ok && payload?.ok === true && degradedDeleteOutcome(payload) === null) ok += 1
               else failed += 1
             } catch {
               failed += 1
