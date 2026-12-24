@@ -45,7 +45,7 @@ import { join, dirname } from 'node:path'
 import { createHash } from 'node:crypto'
 import { rm, readdir } from 'node:fs/promises'
 import { existsSync, appendFileSync, mkdirSync } from 'node:fs'
-import { eraseFromSegmentStore, eraseSegmentMarker, segmentStorePaths } from './segment-store.js'
+import { eraseSegmentSession, segmentStorePaths } from './segment-store.js'
 
 const TAG = '[session-delete]'
 
@@ -61,8 +61,16 @@ const dshHome = () => {
   return process.env.DSH_SESSION_DELETE_HOME ?? process.env.DSH_HOME ?? join(home, '.dsh')
 }
 
-/** Sessions live per-workspace under the DSH home. Tests may redirect the root. */
-const sessionsRoot = () => {
+/**
+ * Sessions live per-workspace under one root. The live persistence service
+ * knows where (its root may differ from `$DSH_HOME/sessions`); the default
+ * layout is the fallback. Tests may redirect the DSH home.
+ * @param {object|undefined} persistence - live `sessionPersistence` service.
+ * @returns {string} the directory holding one folder per workspace.
+ */
+const sessionsRoot = (persistence) => {
+  if (typeof persistence?.root === 'string' && persistence.root !== '') return persistence.root
+  if (typeof persistence?.rootPath === 'string' && persistence.rootPath !== '') return persistence.rootPath
   return join(dshHome(), 'sessions')
 }
 
@@ -377,13 +385,14 @@ async function forgetInRegistry(ctx, sessionId) {
 }
 
 /**
- * Delete the session's durable log directory under `~/.dsh/sessions/`.
+ * Delete the session's durable log directory under the sessions root.
+ * @param {object} ctx - the Host plugin context.
  * @param {string} sessionId - the session to erase.
  * @returns {Promise<string[]>} host paths actually removed.
  */
-async function eraseSessionLog(sessionId) {
+async function eraseSessionLog(ctx, sessionId) {
   const removed = []
-  const root = sessionsRoot()
+  const root = sessionsRoot(serviceOf(ctx, 'sessionPersistence'))
   if (!existsSync(root)) return removed
   for (const workspaceDir of await readdir(root)) {
     const target = join(root, workspaceDir, sessionId)
@@ -505,50 +514,60 @@ function scheduleResidualPurge(ctx, sessionId) {
 }
 
 /**
- * Delete the session's durable payload: the per-workspace directory under
- * `~/.dsh/sessions/`, the projection-cache record, and its spilled tool
- * results.
+ * Remove the session from the SQLite Segment store — a no-op on a profile
+ * that never enabled it. The backend is detected from the live persistence
+ * service and the routing record; see `segment-store.js` for the order of
+ * operations and what each failure leaves behind.
  * @param {object} ctx - the Host plugin context.
  * @param {string} sessionId - the session to erase.
- * @returns {Promise<string[]>} host paths actually removed.
+ * @returns {Promise<{ ok: boolean, supported: boolean, backend: string, removed: string[], detail: string }>}
  */
 async function eraseSegmentStore(ctx, sessionId) {
   const persistence = serviceOf(ctx, 'sessionPersistence')
-  const paths = segmentStorePaths(persistence, dshHome(), sessionId)
-  // Remove the routing marker FIRST: an orphan marker makes session.list()
-  // throw SESSION_STORAGE_MISSING for EVERY session. If the marker cannot be
-  // removed (locked, unreadable, or pointing at another session), stop before
-  // the database transaction touches any row.
-  const marker = await eraseSegmentMarker(paths, sessionId, opLog)
-  if (!marker.ok) {
-    await opLog(`segment marker 清理未完成 ${sessionId}: ${marker.detail}`)
-    return { ok: false, detail: marker.detail, removed: marker.removed }
-  }
-  const rows = await eraseFromSegmentStore(paths, sessionId, opLog)
-  if (!rows.ok) {
-    await opLog(`segment 段库清理未完成 ${sessionId}: ${rows.detail}`)
-    return { ok: false, detail: rows.detail, removed: [...marker.removed, ...rows.removed] }
-  }
-  const removed = [...marker.removed, ...rows.removed]
-  if (rows.removed.length > 0 || removed.length > 0) {
-    await opLog(`segment 段库清理完成 ${sessionId}: ${rows.detail}; 删除=${removed.join(' | ')}`)
-  }
-  return { ok: true, detail: rows.detail, removed }
+  const outcome = await eraseSegmentSession(segmentStorePaths(persistence, dshHome(), sessionId), sessionId, opLog)
+  await opLog(`segment 段库 backend=${outcome.backend} supported=${outcome.supported} ${sessionId}: ok=${outcome.ok} ${outcome.detail}`)
+  return outcome
 }
 
+/**
+ * Delete the session's durable payload: the per-workspace directory under
+ * the sessions root, the projection-cache record, its spilled tool results,
+ * and its rows in the SQLite Segment store.
+ *
+ * Every step reports on its own. One locked directory must not skip the
+ * cache record (that is how a "deleted" session used to keep its title),
+ * and a file that would not go is a payload failure, not a Segment-store
+ * one — a JSONL profile has no Segment store to blame.
+ * @param {object} ctx - the Host plugin context.
+ * @param {string} sessionId - the session to erase.
+ * @returns {Promise<{ removed: string[], payload: { ok: boolean, detail: string }, segmentStore: object }>} what went,
+ *   which payload steps failed, and how the Segment store step ended.
+ */
 async function erasePayload(ctx, sessionId) {
-  const removed = await eraseSessionLog(sessionId)
-  removed.push(...(await eraseProjcache(ctx, sessionId)))
-  removed.push(...(await eraseSpill(sessionId)))
-  let segmentStore = { ok: true, detail: 'not-attempted', removed: [] }
+  const removed = []
+  const failures = []
+  const run = async (step, erase) => {
+    try {
+      removed.push(...(await erase()))
+    } catch (error) {
+      failures.push(`${step}: ${error?.message ?? error}`)
+      await opLog(`载荷清理失败 ${step} ${sessionId}: ${error?.message ?? error}`)
+    }
+  }
+  await run('session-log', () => eraseSessionLog(ctx, sessionId))
+  await run('projcache', () => eraseProjcache(ctx, sessionId))
+  await run('spill', () => eraseSpill(sessionId))
+  let segmentStore = { ok: true, supported: true, backend: 'unknown', detail: 'not-attempted', removed: [] }
   try {
     segmentStore = await eraseSegmentStore(ctx, sessionId)
     removed.push(...segmentStore.removed)
   } catch (error) {
-    segmentStore = { ok: false, detail: `segment cleanup threw: ${error?.message ?? error}`, removed: [] }
+    // The Segment store reports every refusal as an outcome, so only a bug
+    // in that path lands here; it is reported where it happened.
+    segmentStore = { ok: false, supported: true, backend: 'unknown', detail: `segment cleanup threw: ${error?.message ?? error}`, removed: [] }
     await opLog(`segment 段库清理异常 ${sessionId}: ${error?.message ?? error}`)
   }
-  return { removed, segmentStore }
+  return { removed, payload: { ok: failures.length === 0, detail: failures.join('; ') }, segmentStore }
 }
 
 /** Read one JSON body; empty bodies resolve to {}. */
@@ -682,15 +701,19 @@ export function apply(ctx) {
           //    its rows in the 0.3+ SQLite Segment store (otherwise the list
           //    keeps returning the session and it lands in "未分组").
           let removedPaths = []
-          let segmentStore = { ok: true, detail: 'not-attempted', removed: [] }
+          let payloadOutcome = { ok: true, detail: '' }
+          let segmentStore = { ok: true, supported: true, backend: 'unknown', detail: 'not-attempted', removed: [] }
           try {
             const erased = await erasePayload(ctx, sessionId)
             removedPaths = erased.removed
+            payloadOutcome = erased.payload
             segmentStore = erased.segmentStore
           } catch (error) {
-            // Registry is already consistent; report the payload failure but
-            // do not roll the sidebar removal back.
-            segmentStore = { ok: false, detail: `payload cleanup threw: ${error?.message ?? error}`, removed: [] }
+            // Last resort: every payload step reports its own failure, so
+            // only a programming error lands here. The registry is already
+            // consistent; report the payload failure, never blame the Segment
+            // store for it, and do not roll the sidebar removal back.
+            payloadOutcome = { ok: false, detail: `payload cleanup threw: ${error?.message ?? error}` }
             await opLog(`载荷清理失败（注册表已移除）: ${error?.message ?? error}`)
             log(`会话载荷清理失败（注册表已移除）：${sessionId}`, error)
           }
@@ -715,6 +738,7 @@ export function apply(ctx) {
             ok: true,
             ...registry,
             removed: removedPaths,
+            payload: payloadOutcome,
             live,
             unloaded: unload.unloaded,
             unloadDetail: unload.detail,

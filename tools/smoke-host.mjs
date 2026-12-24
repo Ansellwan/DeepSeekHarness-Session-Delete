@@ -15,6 +15,9 @@
 //   5. the session's spill directory is removed by its exact backend naming
 //      rules (session hash dir only — roots, siblings and foreign
 //      `dsh-spill-*` shapes survive).
+//   6. the session backend is read off the live persistence service: a JSONL
+//      profile never touches a Segment store, a SQLite-shaped one loses its
+//      routing marker and rows.
 import { readFileSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
@@ -124,6 +127,12 @@ const sessions = {
 }
 const strippedSessions = { get: sessions.get, list: sessions.list }
 
+// The live persistence service names the session backend. The JSONL provider
+// only exposes `root`; the SQLite provider also exposes `rootPath`, `directory`
+// (= root/.segments) and `sqlite.path`. Start JSONL-shaped; section 3b switches
+// to the SQLite shape.
+let persistence = { root: join(FAKE_HOME, 'sessions') }
+
 // A session the Host still holds idle (live but not running) exercises the
 // unload path; everything else behaves as "no live agent".
 const idleSnapshot = { running: false, pendingInteraction: null }
@@ -144,6 +153,7 @@ const ctx = {
     storageDomain,
     agents,
     sessions: unloadSupported ? sessions : strippedSessions,
+    sessionPersistence: persistence,
   }[key]),
   storageDomain,
   agents,
@@ -208,6 +218,11 @@ check('foreign dsh-spill-* shapes are never swept',
 check('unrelated session untouched',
   existsSync(join(FAKE_HOME, 'sessions', 'ws-two', 'session-11111111-1111-4111-8111-111111111111', 'session.v4.jsonl.zstd')))
 check('workspace row cleaned', ![...workspaces.values()].some((w) => w.sessionIds.includes(TARGET)))
+check('JSONL-shaped service reports backend=jsonl / not-enabled',
+  del.body?.segmentStore?.backend === 'jsonl' && del.body?.segmentStore?.detail === 'not-enabled' && del.body?.segmentStore?.ok === true,
+  JSON.stringify(del.body?.segmentStore))
+check('JSONL-shaped delete reports payload.ok', del.body?.payload?.ok === true, JSON.stringify(del.body?.payload))
+check('JSONL-shaped delete creates no Segment store', !existsSync(join(FAKE_HOME, 'sessions', '.segments')))
 
 // ---- 2. resident session with the unload primitive: REAL unload -----------
 resident.set(LIVE, { id: LIVE, getSnapshot: () => idleSnapshot })
@@ -240,6 +255,60 @@ check('degraded delete writes the archive marker as its last resort',
   globalState.archivedSessionIds.includes(DEGRADED) && globalState.archivedSessionIds.length === beforeDegraded + 1)
 check('degraded delete still erases payload + cache',
   !existsSync(join(FAKE_HOME, 'sessions', 'ws-two', DEGRADED)) && projcacheDeletes.includes(DEGRADED))
+
+// ---- 3b. SQLite-shaped persistence service ------------------------------
+// The store is seeded the way tools/smoke-segment-store.mjs seeds its fixture:
+// schema version 3, the DSH application id, both delete guards, one session.
+const SQL = 'session-55555555-5555-4555-8555-555555555555'
+const SEG_ROOT = join(FAKE_HOME, 'seg-root')
+const SEG_DIR = join(SEG_ROOT, '.segments')
+const SEG_DB = join(SEG_DIR, 'sessions.sqlite')
+const SEG_MARKER = join(SEG_DIR, `${createHash('sha256').update(SQL).digest('hex')}.json`)
+let SQLite = null
+try {
+  ({ DatabaseSync: SQLite } = await import('node:sqlite'))
+} catch (error) {
+  console.log(`SKIP  SQLite-shaped persistence case: node:sqlite is unavailable (${error?.message ?? error})`)
+}
+if (SQLite !== null) {
+  mkdirSync(SEG_DIR, { recursive: true })
+  const seed = new SQLite(SEG_DB)
+  seed.exec(`
+    PRAGMA user_version = 3;
+    PRAGMA application_id = 1146310723;
+    CREATE TABLE sessions (
+      session_key INTEGER PRIMARY KEY,
+      session_id TEXT NOT NULL UNIQUE,
+      head_segment_id INTEGER NOT NULL,
+      header TEXT
+    );
+    CREATE TABLE segments (segment_id INTEGER PRIMARY KEY, parent_id INTEGER);
+    CREATE TABLE events (event_no INTEGER PRIMARY KEY, segment_id INTEGER NOT NULL);
+    CREATE TRIGGER events_no_delete BEFORE DELETE ON events
+      BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
+    CREATE TABLE segment_paths (segment_id INTEGER NOT NULL, member_id INTEGER NOT NULL, PRIMARY KEY (segment_id, member_id));
+    CREATE TRIGGER paths_no_delete BEFORE DELETE ON segment_paths
+      BEGIN SELECT RAISE(ABORT, 'segment ancestry is immutable'); END;
+    INSERT INTO sessions VALUES (1, '${SQL}', 1, '{}');
+    INSERT INTO segments VALUES (1, NULL);
+    INSERT INTO segment_paths VALUES (1, 1);
+    INSERT INTO events VALUES (1, 1);
+  `)
+  seed.close()
+  writeFileSync(SEG_MARKER, JSON.stringify({ id: SQL, database: SEG_DB }) + '\n')
+  persistence = { root: SEG_ROOT, rootPath: SEG_ROOT, directory: SEG_DIR, sqlite: { path: SEG_DB } }
+
+  const sqlDel = await call('POST', '/_dsh-session-clean/delete', { sessionId: SQL })
+  check('SQLite-shaped delete succeeds', sqlDel.status === 200 && sqlDel.body?.ok === true, `status=${sqlDel.status}`)
+  check('SQLite-shaped delete reports backend=sqlite with the store removed',
+    sqlDel.body?.segmentStore?.backend === 'sqlite' && sqlDel.body?.segmentStore?.ok === true && sqlDel.body?.segmentStore?.detail === 'removed',
+    JSON.stringify(sqlDel.body?.segmentStore))
+  check('SQLite-shaped delete reports payload.ok', sqlDel.body?.payload?.ok === true, JSON.stringify(sqlDel.body?.payload))
+  check('routing marker removed through /delete', !existsSync(SEG_MARKER))
+  const segVerify = new SQLite(SEG_DB, { readOnly: true })
+  check('session row removed through /delete', segVerify.prepare('SELECT COUNT(*) AS n FROM sessions WHERE session_id = ?').get(SQL).n === 0)
+  segVerify.close()
+}
 
 // ---- 4. guards -----------------------------------------------------------
 const busy = await call('GET', '/_dsh-session-clean/status?sessionId=session-00000000-0000-4000-8000-000000000000')
