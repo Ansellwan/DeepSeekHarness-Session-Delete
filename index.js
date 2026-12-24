@@ -397,7 +397,10 @@ async function eraseSessionLog(ctx, sessionId) {
   for (const workspaceDir of await readdir(root)) {
     const target = join(root, workspaceDir, sessionId)
     if (!existsSync(target)) continue
-    await rm(target, { recursive: true, force: true })
+    // Windows: a writer handle or an AV scan may still hold a file right
+    // after the unload; `rm` retries EBUSY/EPERM/ENOTEMPTY on its own when
+    // asked, so one late handle does not turn into a second delete click.
+    await rm(target, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
     removed.push(target)
   }
   return removed
@@ -430,7 +433,7 @@ async function eraseSpill(sessionId) {
     const target = join(spillBase(), entry, name)
     if (!existsSync(target)) continue
     try {
-      await rm(target, { recursive: true, force: true })
+      await rm(target, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
       removed.push(target)
     } catch (error) {
       await opLog(`spill 删除失败 ${target}: ${error?.message ?? error}`)
