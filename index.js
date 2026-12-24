@@ -145,11 +145,12 @@ const uuidOf = (sessionId) => sessionId.slice('session-'.length)
  */
 function probeBusy(ctx, sessionId) {
   const agents = ctx.get?.('agents') ?? ctx.agents
-  if (!agents || typeof agents.get !== 'function') {
-    // Registry absent: refuse to guess. Deletion stays available only when we
-    // can positively say the session has no live agent.
-    return { busy: false, detail: 'agents-unavailable' }
-  }
+ if (!agents || typeof agents.get !== 'function') {
+    // Registry absent: no agent can be running without the registry that
+    // holds it, so the session is treated as idle. Fail-open on purpose —
+    // a missing internal service must not brick deletion.
+   return { busy: false, detail: 'agents-unavailable' }
+ }
   let agent
   try {
     agent = agents.get(sessionId)
@@ -311,10 +312,10 @@ async function pruneDanglingIds(ctx) {
   const state = { ...domain.global.get() }
   const archived = state.archivedSessionIds ?? []
   const pinned = state.pinnedSessionIds ?? []
-  if (archived.length === 0 && pinned.length === 0) return 0
+ if (archived.length === 0 && pinned.length === 0) return 0
 
-  const root = sessionsRoot()
-  if (!existsSync(root)) return 0
+  const root = sessionsRoot(serviceOf(ctx, 'sessionPersistence'))
+ if (!existsSync(root)) return 0
   const { readdir } = await import('node:fs/promises')
   const workspaceDirs = await readdir(root)
   const alive = (id) => workspaceDirs.some((dir) => existsSync(join(root, dir, id)))
@@ -419,7 +420,7 @@ async function eraseSessionLog(ctx, sessionId) {
  * @param {string} sessionId - the session whose spill directory to erase.
  * @returns {Promise<string[]>} spill directories actually removed.
  */
-async function eraseSpill(sessionId) {
+async function eraseSpill(sessionId, failures = []) {
   const removed = []
   let entries
   try {
@@ -436,6 +437,7 @@ async function eraseSpill(sessionId) {
       await rm(target, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
       removed.push(target)
     } catch (error) {
+      failures.push(`${target}: ${error?.message ?? error}`)
       await opLog(`spill 删除失败 ${target}: ${error?.message ?? error}`)
     }
   }
@@ -458,7 +460,7 @@ async function eraseSpill(sessionId) {
  * @param {string} sessionId - the session whose cache record to erase.
  * @returns {Promise<string[]>} what was actually removed.
  */
-async function eraseProjcache(ctx, sessionId) {
+async function eraseProjcache(ctx, sessionId, failures = []) {
   const removed = []
   const uuid = uuidOf(sessionId)
   try {
@@ -471,10 +473,11 @@ async function eraseProjcache(ctx, sessionId) {
           try {
             // The domain's `delete` reports false for an absent key, so no
             // pre-check is needed and a missing record stays quiet.
-            if (await table.delete(key)) removed.push(`session_projcache#sessions:${key}`)
-          } catch (error) {
-            await opLog(`projcache 域删除失败 ${key}: ${error?.message ?? error}`)
-          }
+           if (await table.delete(key)) removed.push(`session_projcache#sessions:${key}`)
+         } catch (error) {
+            failures.push(`session_projcache#sessions:${key}: ${error?.message ?? error}`)
+           await opLog(`projcache 域删除失败 ${key}: ${error?.message ?? error}`)
+         }
         }
       }
     }
@@ -488,11 +491,12 @@ async function eraseProjcache(ctx, sessionId) {
   for (const cacheFile of cacheFiles) {
     if (!existsSync(cacheFile)) continue
     try {
-      await rm(cacheFile, { force: true })
-      removed.push(cacheFile)
-    } catch (error) {
-      await opLog(`projcache 文件删除失败 ${cacheFile}: ${error?.message ?? error}`)
-    }
+     await rm(cacheFile, { force: true })
+     removed.push(cacheFile)
+   } catch (error) {
+      failures.push(`${cacheFile}: ${error?.message ?? error}`)
+     await opLog(`projcache 文件删除失败 ${cacheFile}: ${error?.message ?? error}`)
+   }
   }
   return removed
 }
@@ -541,6 +545,9 @@ async function eraseSegmentStore(ctx, sessionId) {
  * cache record (that is how a "deleted" session used to keep its title),
  * and a file that would not go is a payload failure, not a Segment-store
  * one — a JSONL profile has no Segment store to blame.
+ * Steps that erase several independent things report the ones that got away
+ * through their `failures` argument instead of throwing, so the paths that
+ * did go are still reported; a throw means the step never got going at all.
  * @param {object} ctx - the Host plugin context.
  * @param {string} sessionId - the session to erase.
  * @returns {Promise<{ removed: string[], payload: { ok: boolean, detail: string }, segmentStore: object }>} what went,
@@ -550,16 +557,19 @@ async function erasePayload(ctx, sessionId) {
   const removed = []
   const failures = []
   const run = async (step, erase) => {
+    const partial = []
     try {
-      removed.push(...(await erase()))
+      removed.push(...(await erase(partial)))
     } catch (error) {
       failures.push(`${step}: ${error?.message ?? error}`)
       await opLog(`载荷清理失败 ${step} ${sessionId}: ${error?.message ?? error}`)
+      return
     }
+    if (partial.length > 0) failures.push(`${step}: ${partial.join('; ')}`)
   }
   await run('session-log', () => eraseSessionLog(ctx, sessionId))
-  await run('projcache', () => eraseProjcache(ctx, sessionId))
-  await run('spill', () => eraseSpill(sessionId))
+  await run('projcache', (partial) => eraseProjcache(ctx, sessionId, partial))
+  await run('spill', (partial) => eraseSpill(sessionId, partial))
   let segmentStore = { ok: true, supported: true, backend: 'unknown', detail: 'not-attempted', removed: [] }
   try {
     segmentStore = await eraseSegmentStore(ctx, sessionId)
