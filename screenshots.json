@@ -1,8 +1,9 @@
 [
   "docs/demo.png",
-  "docs/demo-busy.png",
   "docs/demo-confirm.png",
-  "docs/demo-cleanup.png",
-  "docs/demo-cleanup-confirm.png",
-  "docs/demo-cleanup-done.png"
+  "docs/demo-busy.png",
+  "docs/demo-organize-entry.png",
+  "docs/demo-organize-menu.png",
+  "docs/demo-organize-group.png",
+  "docs/demo-organize-remove-confirm.png"
 ]
