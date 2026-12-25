@@ -1,7 +1,7 @@
 {
   "name": "dsh-session-clean",
-  "version": "1.7.0",
-  "description": "为 DeepSeek Harness 侧栏会话补上官方缺失的「删除会话」：运行中置灰、二次确认、真正删除（列表、登记与磁盘数据一并清除，做不到时如实告知）；支持侧栏多选批量删除，另有「清理分组」面板，可批量清空整组会话或清空并移除分组。Adds the missing per-session Delete action, sidebar multi-select batch delete, and a workspace cleanup panel to the DeepSeek Harness sidebar.",
+  "version": "1.8.0",
+  "description": "为 DeepSeek Harness 侧栏会话补上官方缺失的「删除会话」：运行中置灰、二次确认、真正删除（列表、登记与磁盘数据一并清除，做不到时如实告知）；侧栏底部一个「整理」入口：多选批量删除、按分组一键选中（含已归档会话）、选中整组时可清空并移除分组。Adds the missing per-session Delete action and one sidebar-foot Organize entry (multi-select batch delete, pick a whole group, clean and remove a group) to the DeepSeek Harness sidebar.",
   "type": "module",
   "license": "MIT",
   "exports": {
@@ -39,7 +39,7 @@
   ],
   "meta": {
     "title": "删除会话",
-    "description": "在侧栏会话的 ⋯ 菜单里加入「删除会话」（运行中置灰、二次确认、真删），侧栏底部支持「多选」批量删除，另有「清理分组」面板：批量清空整组会话，或清空并移除分组。"
+    "description": "在侧栏会话的 ⋯ 菜单里加入「删除会话」（运行中置灰、二次确认、真删），侧栏底部一个「整理」入口：多选批量删除、按分组一键选中（含已归档会话）、选中整组时可清空并移除分组。"
   },
   "dsh": {
     "bundle": {

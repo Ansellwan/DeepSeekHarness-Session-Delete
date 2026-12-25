@@ -23,7 +23,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     // Human-synced copy of package.json#version: client bundles cannot read
     // package.json at runtime. Bump together with `npm version`.
-    const VERSION = '1.7.0'
+    const VERSION = '1.8.0'
 
     const React = require('react')
     const h = React.createElement
@@ -44,35 +44,31 @@ window.__ModuleLoader__.load({
         doneUnloaded: '会话已删除：数据已清除，列表里也不会再出现',
         doneSegmentStale: '会话已删除，但底层段库没有清理干净：{detail}（刷新后可能仍会出现，请重启后再删一次）',
         donePayloadStale: '会话已从列表移除，但有数据文件没能删干净：{detail}（稍后可以再删一次）',
-       doneLive: '数据已删除，但这次没能把会话彻底移除：先临时藏了起来（切到「显示已归档」能看到），重启 DSH 后彻底消失',
+        doneLive: '数据已删除，但这次没能把会话彻底移除：先临时藏了起来（切到「显示已归档」能看到），重启 DSH 后彻底消失',
         doneLiveVisible: '数据已删除，但这次既没能移除也没能藏住这个会话：它还留在列表里，重启 DSH 后再删一次（期间别在里面继续聊，会重新写入）',
-       failed: '删除失败：{message}',
-        cleanupFooter: '清理分组',
-        cleanupTitle: '清理会话分组',
-        cleanupDesc: '选择一个分组，删除它下面的全部会话。此操作不可恢复，运行中的会话会被整批拦下。',
-        cleanupEmpty: '还没有任何带会话的分组',
-        cleanupCount: '{n} 个会话',
-        cleanupCountTotal: '共 {n} 个会话',
+        failed: '删除失败：{message}',
+        // One sidebar-foot entry for every bulk operation: pick by hand, pick a whole group, or remove a group.
+        organizeFooter: '整理',
+        organizeFooterTitle: '整理会话：多选删除、按分组清理',
+        groupMenuTrigger: '按分组选择',
+        groupMenuLabel: '按分组整组选择，或全选当前显示',
+        batchRemoveNote: '会话和分组一起删：分组本身也会从侧栏消失。',
+        batchRemoveSkipped: '有会话没删干净，分组保留、未移除。',
         cleanupBusyTag: '{n} 个运行中',
-        cleanupAction: '清空',
-        cleanupConfirmTitle: '清空「{title}」的全部会话？',
-        cleanupConfirmDesc: '将永久删除该分组下的 {n} 个会话及其本地数据，删除后无法恢复。',
-       cleanupBusyBlocked: '有 {n} 个会话正在运行，已整批取消：请等它们结束再来',
+        cleanupArchivedTag: '{m} 个不在列表',
+        cleanupUngrouped: '未分组',
+        cleanupBusyBlocked: '有 {n} 个会话正在运行，已整批取消：请等它们结束再来',
         cleanupPrecheckFailed: '删除前预检没通过：{detail}（整批未执行，稍后再试）',
         cleanupPrecheckUnreachable: '联系不上宿主',
-       cleanupWorking: '正在删除 {done}/{total}…',
-        cleanupDone: '已删除 {n} 个会话',
-        cleanupPartial: '已删除 {n} 个，失败 {m} 个',
-        cleanupClose: '关闭',
+        cleanupConfirmTitle: '清空「{title}」的全部会话？',
+        cleanupConfirmDesc: '将永久删除该分组下的 {n} 个会话及其本地数据，删除后无法恢复。',
+        cleanupArchivedNote: '其中 {m} 个在默认视图里看不到（已归档 / 子代理等），也会一并删除。',
         cleanupActionRemove: '清空并移除分组',
-        cleanupButtonHints: '「永久删除」：只删会话，分组保留\n「清空并移除分组」：会话和分组一起删',
+        cleanupActionRemoveTitle: '删除组内全部会话（含 {m} 个已归档）并移除分组',
+        cleanupArchivedHint: '有 {m} 个已归档会话：「删除 N 项」不会碰它们，只有「清空并移除分组」会一并删除',
         cleanupRemoveDone: '已清空并移除「{title}」',
         cleanupRemoveUnavailable: '当前 DSH 版本不支持移除分组，会话已清空。',
-        cleanupUngrouped: '未分组',
-        cleanupUngroupedHint: '不属于任何分组的会话（删掉的分组留下的、或新建时没选分组）',
-        cleanupArchivedTag: '{m} 个不在列表',
-        cleanupArchivedNote: '其中 {m} 个在默认视图里看不到（已归档 / 子代理等），也会一并删除。',
-        batchFooter: '多选',
+        cleanupRemoveFailed: '会话已清空，但移除分组失败：{message}',
         batchPanelLabel: '批量选择会话',
         batchTitleEmpty: '批量选择',
         batchTitle: '已选 {n} 项',
@@ -82,7 +78,7 @@ window.__ModuleLoader__.load({
         batchDeselectAll: '取消全选',
         batchSelectAllTitle: '选择当前列表中显示的 {n} 个可删会话',
         batchSelectAllDisabled: '当前没有可选的会话',
-        batchClear: '清空',
+        batchClear: '取消选择',
         batchDelete: '删除 {n} 项',
         batchDeleteEmpty: '删除所选',
         batchExit: '退出批量选择',
@@ -94,11 +90,10 @@ window.__ModuleLoader__.load({
         batchConfirmMore: '还有 {n} 个会话未显示',
         batchProgress: '正在删除 {done}/{total}…',
         batchWorking: '正在批量删除…',
-       batchFailureTitle: '已删除 {ok} 个，{failed} 个未删除',
         batchFailureTitle: '已删除 {ok} 个，{failed} 个未完成',
         batchFailureDesc: '未完成的原因见下方：运行中的请等它结束后再试；已从列表移除但有残留的，稍后再删一次就能清掉。',
-       batchDone: '已删除 {n} 个会话',
-       batchDismiss: '知道了',
+        batchDone: '已删除 {n} 个会话',
+        batchDismiss: '知道了',
         batchBlockedTitle: '有 {n} 个会话正在运行，整批未执行',
         batchBlockedDesc: '一个都没删。运行中的会话仍保持选中，等它们结束或先取消勾选再试。',
         batchPrecheckTitle: '删除前预检没通过，整批未执行',
@@ -118,35 +113,30 @@ window.__ModuleLoader__.load({
         doneUnloaded: 'Session deleted: the data is gone and it will not come back in the list',
         doneSegmentStale: 'Session deleted, but its segment store cleanup did not finish: {detail} (it may reappear after refresh; retry after a restart)',
         donePayloadStale: 'Session removed from the list, but some data files could not be deleted: {detail} (you can retry later)',
-       doneLive: 'The data is deleted, but the session itself could not be fully removed this time: it is hidden for now (visible under “show archived”) and disappears for good after a DSH restart',
+        doneLive: 'The data is deleted, but the session itself could not be fully removed this time: it is hidden for now (visible under “show archived”) and disappears for good after a DSH restart',
         doneLiveVisible: 'The data is deleted, but the session could neither be removed nor hidden: it stays in the list — delete it again after a DSH restart (avoid chatting in it meanwhile; that would write it back)',
-       failed: 'Delete failed: {message}',
-        cleanupFooter: 'Clean workspace',
-        cleanupTitle: 'Clean a workspace',
-        cleanupDesc: 'Pick a workspace and delete every session it owns. This cannot be undone; a batch containing any running session is refused as a whole.',
-        cleanupEmpty: 'No workspace has any session yet',
-        cleanupCount: '{n} sessions',
-        cleanupCountTotal: '{n} sessions in total',
+        failed: 'Delete failed: {message}',
+        organizeFooter: 'Organize',
+        organizeFooterTitle: 'Organize sessions: batch delete, clean by group',
+        groupMenuTrigger: 'Pick by group',
+        groupMenuLabel: 'Pick a whole group, or select the sessions shown',
+        batchRemoveNote: 'Sessions and group go together: the group itself disappears from the sidebar.',
+        batchRemoveSkipped: 'Some sessions were not fully deleted, so the group was kept.',
         cleanupBusyTag: '{n} running',
-        cleanupAction: 'Clean',
-        cleanupConfirmTitle: 'Delete every session in “{title}”?',
-        cleanupConfirmDesc: 'This permanently deletes the {n} session(s) in that workspace and their local data. It cannot be undone.',
-       cleanupBusyBlocked: '{n} session(s) are running, so the whole batch was cancelled — try again once they finish',
+        cleanupArchivedTag: '{m} hidden',
+        cleanupUngrouped: 'Ungrouped',
+        cleanupBusyBlocked: '{n} session(s) are running, so the whole batch was cancelled — try again once they finish',
         cleanupPrecheckFailed: 'Pre-flight check failed: {detail} (nothing was deleted; try again later)',
         cleanupPrecheckUnreachable: 'host unreachable',
-       cleanupWorking: 'Deleting {done}/{total}…',
-        cleanupDone: 'Deleted {n} session(s)',
-        cleanupPartial: 'Deleted {n}, {m} failed',
-        cleanupClose: 'Close',
+        cleanupConfirmTitle: 'Delete every session in “{title}”?',
+        cleanupConfirmDesc: 'This permanently deletes the {n} session(s) in that workspace and their local data. It cannot be undone.',
+        cleanupArchivedNote: 'This also deletes {m} entry(ies) the default view hides (archived / subagent etc.).',
         cleanupActionRemove: 'Clean and remove group',
-        cleanupButtonHints: '“Delete permanently”: sessions only, the group stays.\n“Clean and remove group”: sessions and the group go together.',
+        cleanupActionRemoveTitle: 'Delete every session in the group ({m} archived) and remove the group',
+        cleanupArchivedHint: '{m} archived: Delete N leaves them alone; only Clean and remove group deletes them',
         cleanupRemoveDone: 'Cleaned and removed “{title}”',
         cleanupRemoveUnavailable: 'This DSH build cannot unregister a workspace; the sessions were cleaned.',
-        cleanupUngrouped: 'Ungrouped',
-        cleanupUngroupedHint: 'Sessions no workspace owns (left by a deleted group, or started without one)',
-        cleanupArchivedTag: '{m} hidden',
-        cleanupArchivedNote: 'This also deletes {m} entry(ies) the default view hides (archived / subagent etc.).',
-        batchFooter: 'Select',
+        cleanupRemoveFailed: 'Sessions were cleaned, but removing the group failed: {message}',
         batchPanelLabel: 'Batch select sessions',
         batchTitleEmpty: 'Select sessions',
         batchTitle: '{n} selected',
@@ -156,7 +146,7 @@ window.__ModuleLoader__.load({
         batchDeselectAll: 'Deselect shown',
         batchSelectAllTitle: 'Select the {n} deletable sessions currently shown in the sidebar',
         batchSelectAllDisabled: 'No selectable session is currently shown',
-        batchClear: 'Clear',
+        batchClear: 'Deselect',
         batchDelete: 'Delete {n}',
         batchDeleteEmpty: 'Delete selected',
         batchExit: 'Exit batch selection',
@@ -168,11 +158,10 @@ window.__ModuleLoader__.load({
         batchConfirmMore: 'and {n} more',
         batchProgress: 'Deleting {done}/{total}…',
         batchWorking: 'Deleting selected sessions…',
-       batchFailureTitle: 'Deleted {ok}, {failed} not deleted',
         batchFailureTitle: 'Deleted {ok}, {failed} not completed',
         batchFailureDesc: 'Reasons are listed below: wait for running sessions to finish; sessions removed from the list with leftover files can be deleted again later.',
-       batchDone: 'Deleted {n} session(s)',
-       batchDismiss: 'Done',
+        batchDone: 'Deleted {n} session(s)',
+        batchDismiss: 'Done',
         batchBlockedTitle: '{n} session(s) are running, so nothing was deleted',
         batchBlockedDesc: 'Nothing was deleted. The running sessions stay selected — wait for them to finish or untick them first.',
         batchPrecheckTitle: 'Pre-flight check failed, nothing was deleted',
@@ -211,16 +200,6 @@ window.__ModuleLoader__.load({
 .dsh-sd-toast[data-ok="false"] { color: var(--dsw-alias-state-error-primary, #f85149); }
 .dsh-sd-foot { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--dsw-alias-label-secondary, #bbb); font: inherit; font-size: 14.5px; cursor: pointer; }
 .dsh-sd-foot:hover { background: var(--dsw-alias-bg-layer-1, #2a2a2a); color: var(--dsw-alias-label-primary, #eee); }
-.dsh-sd-panel { width: min(520px, calc(100vw - 48px)); max-height: min(70vh, 560px); display: flex; flex-direction: column; }
-.dsh-sd-groups { overflow: auto; margin: 4px 0 12px; border-top: .5px solid var(--dsw-alias-border-l2, #333); }
-.dsh-sd-group { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: .5px solid var(--dsw-alias-border-l2, #2c2c2c); }
-.dsh-sd-group-main { min-width: 0; flex: 1; }
-.dsh-sd-group-title { font-size: 16px; color: var(--dsw-alias-label-primary, #eee); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dsh-sd-group-meta { font-size: 14.5px; color: var(--dsw-alias-label-secondary, #999); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dsh-sd-count { font-size: 15px; color: var(--dsw-alias-label-secondary, #aaa); white-space: nowrap; }
-.dsh-sd-mini { padding: 5px 12px; border-radius: 7px; border: .5px solid var(--dsw-alias-border-l2, #444); background: transparent; color: var(--dsw-alias-state-error-primary, #f85149); font: inherit; font-size: 15px; cursor: pointer; white-space: nowrap; }
-.dsh-sd-mini:disabled { opacity: .45; cursor: default; color: var(--dsw-alias-label-secondary, #888); }
-.dsh-sd-empty { padding: 14px 2px; color: var(--dsw-alias-label-secondary, #999); font-size: 15.5px; }
 
 /* Multi-select: a compact command panel inside the sidebar footer, never over
    the conversation composer. Rows get a native-feeling squircle checkbox and
@@ -247,7 +226,6 @@ window.__ModuleLoader__.load({
 .dsh-sd-rail-badge { position: absolute; top: -4px; right: -4px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 999px; background: var(--dsw-alias-state-error-primary, #e5484d); color: #fff; font-size: 9px; font-weight: 700; line-height: 15px; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-layer-1, #222)); }
 .dsh-sd-foot-batch { position: relative; }
 .dsh-sd-footer-group { display: flex; align-items: center; gap: 2px; min-width: 0; width: auto; }
-.dsh-sd-footer-group[data-wide="false"] { flex-direction: column; gap: 2px; width: auto; }
 .dsh-sd-footer-group[data-wide="true"][data-selecting="true"] { width: 100%; }
 .dsh-sd-foot { min-height: 32px; padding: 6px 7px; gap: 5px; font-size: 13px; white-space: nowrap; }
 .dsh-sd-foot[data-active="true"] { color: var(--dsw-alias-state-error-primary, #e5484d); background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 10%, transparent); }
@@ -262,6 +240,25 @@ window.__ModuleLoader__.load({
 .dsh-sd-check[data-checked="true"] svg { opacity: 1; transform: scale(1); }
 [role="treeitem"]:has(.dsh-sd-check[data-checked="true"]) { background-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 9%, transparent); }
 [role="treeitem"]:has(.dsh-sd-check[data-checked="true"]):hover { background-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 13%, var(--dsw-alias-interactive-bg-hover, transparent)); }
+/* Group picker inside the selection panel: a small menu that opens upward
+   from the "select" trigger, positioned fixed so a clipping ancestor in the
+   sidebar can never cut it off. */
+.dsh-sd-select-menu-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
+.dsh-sd-select-menu-wrap > .dsh-sd-select-mini { flex: 1; display: flex; align-items: center; justify-content: space-between; }
+.dsh-sd-select-caret { display: inline-block; flex: none; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 4px solid currentColor; opacity: .7; }
+.dsh-sd-select-menu { position: fixed; box-sizing: border-box; max-height: min(340px, 55vh); overflow: auto; padding: 4px; border: .5px solid var(--dsw-alias-border-l2, #3a3a3a); border-radius: 10px; background: var(--dsw-alias-bg-layer-2, #1f1f1f); color: var(--dsw-alias-label-primary, #eee); box-shadow: 0 8px 24px rgba(0,0,0,.35); z-index: 10030; animation: dsh-sd-select-panel-in .14s var(--ds-ease-in-out, cubic-bezier(.2,.8,.2,1)); }
+.dsh-sd-select-menu-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; margin: 0; padding: 5px 8px; border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; font-size: 12.5px; line-height: 18px; text-align: left; cursor: pointer; }
+.dsh-sd-select-menu-item:hover:not(:disabled), .dsh-sd-select-menu-item:focus-visible:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover, rgba(255,255,255,.06)); outline: none; }
+.dsh-sd-select-menu-item:disabled { opacity: .4; cursor: default; }
+.dsh-sd-select-menu-item[data-on="true"] { color: var(--dsw-alias-state-error-primary, #e5484d); }
+.dsh-sd-select-menu-item-main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsh-sd-select-menu-item-meta { flex: none; max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-tertiary, #888); font-size: 11px; font-variant-numeric: tabular-nums; }
+.dsh-sd-select-menu-item[data-on="true"] .dsh-sd-select-menu-item-meta { color: inherit; }
+.dsh-sd-select-menu-sep { height: 1px; margin: 4px 6px; background: var(--dsw-alias-border-l2, #333); }
+.dsh-sd-select-menu-empty { padding: 8px; color: var(--dsw-alias-label-tertiary, #888); font-size: 11.5px; }
+.dsh-sd-select-remove { box-sizing: border-box; width: 100%; height: 30px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; overflow: hidden; border: .5px solid color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 55%, transparent); border-radius: 9px; background: transparent; color: var(--dsw-alias-state-error-primary, #e5484d); font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color .12s; }
+.dsh-sd-select-remove:hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 10%, transparent); }
+.dsh-sd-select-remove:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #6aa7ff)); outline-offset: 2px; }
 .dsh-sd-batch-overlay { z-index: 10020; }
 .dsh-sd-batch-list { list-style: none; max-height: 210px; margin: 0 0 14px; padding: 0; overflow: auto; border: .5px solid var(--dsw-alias-border-l2, #333); border-radius: 12px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, #242424) 52%, transparent); }
 .dsh-sd-batch-item { box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 6px 10px; border-bottom: .5px solid var(--dsw-alias-border-l1, #333); font-size: 13px; }
@@ -278,7 +275,7 @@ window.__ModuleLoader__.load({
 .dsh-sd-batch-failure strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-primary, #eee); font-weight: 600; }
 .dsh-sd-batch-failure span { display: block; margin-top: 2px; color: var(--dsw-alias-state-error-primary, #f85149); font-size: 12px; overflow-wrap: anywhere; }
 .dsh-sd-batch-note { margin: -4px 0 14px; color: var(--dsw-alias-label-secondary, #999); font-size: 12px; line-height: 18px; }
-@media (prefers-reduced-motion: reduce) { .dsh-sd-select-panel, .dsh-sd-check, .dsh-sd-check svg, .dsh-sd-select-delete { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .dsh-sd-select-panel, .dsh-sd-select-menu, .dsh-sd-check, .dsh-sd-check svg, .dsh-sd-select-delete, .dsh-sd-select-remove { animation: none; transition: none; } }
 `
       document.head.appendChild(style)
     }
@@ -567,10 +564,15 @@ window.__ModuleLoader__.load({
 
     const selectionStore = (() => {
       const listeners = new Set()
+      // Only ticked rows live here. A group pick selects what the list can tick;
+      // archived and blank members never enter the selection — Clean and remove
+      // group takes them as extras instead, so a plain batch deletes exactly N.
       const selected = new Set()
       const visibleRows = new Set()
       let active = false
       let directory = new Map()
+      /** @type {Array<{workspaceId: string, title: string, sessionIds: string[]}>} the live workspace registry. */
+      let groups = []
       let snapshot = Object.freeze({
         active: false,
         selectedIds: [],
@@ -578,17 +580,99 @@ window.__ModuleLoader__.load({
         visibleSelectableCount: 0,
         allVisibleSelected: false,
         canSelectVisible: false,
+        wholeGroup: null,
+        groupMenu: [],
       })
 
-      const isSelectable = (sessionId) => directory.get(sessionId)?.selectable === true
+      const entryOf = (sessionId) => directory.get(sessionId)
+      const isSelectable = (sessionId) => entryOf(sessionId)?.selectable === true
+      /**
+       * Members a group pick never ticks but a clean-and-remove must take along:
+       * archived and untouched blank sessions. Left behind, they would spill into
+       * Ungrouped the moment the group is unregistered.
+       * @param {string} workspaceId - the group.
+       * @returns {Array<{id: string, title: string, workspaceId: string, workspaceTitle: string, archived: boolean}>}
+       */
+      const groupExtras = (workspaceId) => {
+        const extras = []
+        for (const [id, entry] of directory) {
+          if (entry.workspaceId !== workspaceId || entry.carryable !== true || entry.busy === true) continue
+          extras.push({
+            id,
+            title: entry.title || id,
+            workspaceId: entry.workspaceId || '',
+            workspaceTitle: entry.workspaceTitle || '',
+            archived: entry.archived === true,
+          })
+        }
+        return extras
+      }
       const selectableVisible = () => [...visibleRows].filter(isSelectable)
       const notify = () => {
         for (const listener of [...listeners]) listener()
       }
+      /**
+       * One menu entry: what a group offers, what is already picked.
+       * @param {string} workspaceId - the group ('' for the Ungrouped bucket).
+       * @param {string} title - display title.
+       * @param {string[]} sessionIds - the group's members.
+       */
+      const describeGroup = (workspaceId, title, sessionIds) => {
+        let count = 0
+        let archived = 0
+        let busy = 0
+        let allSelected = true
+        for (const sessionId of sessionIds) {
+          const entry = entryOf(sessionId)
+          if (entry === undefined) continue
+          if (entry.busy === true) { busy += 1; continue }
+          // A group pick offers what a row can tick; archived members are only named.
+          if (entry.carryable === true) {
+            if (entry.archived === true) archived += 1
+            continue
+          }
+          if (!isSelectable(sessionId)) continue
+          count += 1
+          if (!selected.has(sessionId)) allSelected = false
+        }
+        return { workspaceId, title, ids: [...sessionIds], count, archived, busy, allSelected: count > 0 && allSelected }
+      }
+      /**
+       * The one group whose tickable sessions are exactly the selection.
+       * Archived and blank members are not part of the test; a clean-and-remove
+       * takes them as extras. A busy member disqualifies the group: removing it
+       * would spill that session into Ungrouped while the toast claims a thorough clean.
+       * @returns {{workspaceId: string, title: string, extras: number, hidden: number} | null}
+       */
+      const wholeGroupMatch = () => {
+        if (selected.size === 0) return null
+        for (const group of groups) {
+          let fits = true
+          for (const sessionId of selected) {
+            if (entryOf(sessionId)?.workspaceId !== group.workspaceId) { fits = false; break }
+          }
+          if (!fits) continue
+          for (const sessionId of group.sessionIds) {
+            const entry = entryOf(sessionId)
+            if (entry === undefined) continue
+            if (entry.busy === true || (entry.selectable === true && !selected.has(sessionId))) { fits = false; break }
+          }
+          if (fits) {
+            const extras = groupExtras(group.workspaceId)
+            return {
+              workspaceId: group.workspaceId,
+              title: group.title,
+              extras: extras.length,
+              hidden: extras.filter((extra) => extra.archived).length,
+            }
+          }
+        }
+        return null
+      }
       const rebuild = () => {
         const visibleIds = selectableVisible()
         const selectedItems = [...selected].map((id) => {
-          const item = directory.get(id)
+          const item = entryOf(id)
           return {
             id,
             title: item?.title || id,
@@ -596,6 +680,13 @@ window.__ModuleLoader__.load({
             workspaceTitle: item?.workspaceTitle || '',
           }
         })
+        const ungroupedIds = [...directory.values()]
+          .filter((entry) => entry.workspaceId === '' && isSelectable(entry.id))
+          .map((entry) => entry.id)
+        const groupMenu = [
+          ...groups.map((group) => describeGroup(group.workspaceId, group.title, group.sessionIds)),
+          describeGroup('', '', ungroupedIds),
+        ].filter((group) => group.count + group.busy > 0)
         snapshot = {
           active,
           selectedIds: [...selected],
@@ -603,13 +694,21 @@ window.__ModuleLoader__.load({
           visibleSelectableCount: visibleIds.length,
           allVisibleSelected: visibleIds.length > 0 && visibleIds.every((id) => selected.has(id)),
           canSelectVisible: visibleIds.length > 0,
+          wholeGroup: wholeGroupMatch(),
+          groupMenu,
         }
         notify()
       }
       const pruneSelected = () => {
         let changed = false
         for (const sessionId of [...selected]) {
-          if (!isSelectable(sessionId)) {
+          const entry = entryOf(sessionId)
+          if (entry === undefined) {
+            selected.delete(sessionId)
+            changed = true
+            continue
+          }
+          if (entry.selectable !== true) {
             selected.delete(sessionId)
             changed = true
           }
@@ -633,18 +732,26 @@ window.__ModuleLoader__.load({
           return selected.has(sessionId) ? 'on' : 'off'
         },
         getTitle(sessionId) {
-          return directory.get(sessionId)?.title ?? ''
+          return entryOf(sessionId)?.title ?? ''
         },
         isSelectable(sessionId) {
           return isSelectable(sessionId)
         },
-        /** @param {Array<{id: string, title?: string, workspaceId?: string, workspaceTitle?: string, selectable: boolean}>} entries */
-        setDirectory(entries) {
+        /**
+         * @param {Array<{id: string, title?: string, workspaceId?: string, workspaceTitle?: string, selectable: boolean, hidden?: boolean, busy?: boolean}>} entries
+         * @param {Array<{workspaceId: string, title?: string, sessionIds?: string[]}>} [nextGroups]
+         */
+        setDirectory(entries, nextGroups) {
           const next = new Map()
           for (const entry of entries) {
             if (entry && typeof entry.id === 'string') next.set(entry.id, entry)
           }
-          let changed = next.size !== directory.size
+          const normalizedGroups = (Array.isArray(nextGroups) ? nextGroups : []).map((group) => ({
+            workspaceId: group.workspaceId,
+            title: group.title || '',
+            sessionIds: [...(group.sessionIds ?? [])],
+          }))
+          let changed = next.size !== directory.size || normalizedGroups.length !== groups.length
           if (!changed) {
             for (const [id, entry] of next) {
               const prior = directory.get(id)
@@ -652,13 +759,30 @@ window.__ModuleLoader__.load({
                 || prior.title !== entry.title
                 || prior.workspaceId !== entry.workspaceId
                 || prior.workspaceTitle !== entry.workspaceTitle
-                || prior.selectable !== entry.selectable) {
+                || prior.selectable !== entry.selectable
+                || prior.carryable !== entry.carryable
+                || prior.archived !== entry.archived
+                || prior.busy !== entry.busy) {
+                changed = true
+                break
+              }
+            }
+          }
+          if (!changed) {
+            for (let index = 0; index < groups.length; index += 1) {
+              const prior = groups[index]
+              const candidate = normalizedGroups[index]
+              if (prior.workspaceId !== candidate.workspaceId
+                || prior.title !== candidate.title
+                || prior.sessionIds.length !== candidate.sessionIds.length
+                || prior.sessionIds.some((id, at) => id !== candidate.sessionIds[at])) {
                 changed = true
                 break
               }
             }
           }
           directory = next
+          groups = normalizedGroups
           const pruned = pruneSelected()
           if (changed || pruned) rebuild()
         },
@@ -671,8 +795,28 @@ window.__ModuleLoader__.load({
         },
         toggle(sessionId) {
           if (!active || !isSelectable(sessionId)) return
-          if (selected.has(sessionId)) selected.delete(sessionId)
-          else selected.add(sessionId)
+          if (selected.has(sessionId)) {
+            selected.delete(sessionId)
+          } else {
+            selected.add(sessionId)
+          }
+          rebuild()
+        },
+        /**
+         * Select (or drop, when already whole) every member of a group that a
+         * row can tick. Archived and blank members stay out of the selection:
+         * only Clean and remove group takes them, and its confirmation says so.
+         * @param {string[]} sessionIds - the group's members.
+         */
+        selectGroup(sessionIds) {
+          if (!active) return
+          const pickable = sessionIds.filter(isSelectable)
+          if (pickable.length === 0) return
+          const allOn = pickable.every((sessionId) => selected.has(sessionId))
+          for (const sessionId of pickable) {
+            if (allOn) selected.delete(sessionId)
+            else selected.add(sessionId)
+          }
           rebuild()
         },
         addVisibleRow(sessionId) {
@@ -701,7 +845,15 @@ window.__ModuleLoader__.load({
           rebuild()
         },
         removeSelected(sessionId) {
-          if (selected.delete(sessionId)) rebuild()
+          const gone = selected.delete(sessionId)
+          if (gone) rebuild()
+        },
+        /** Groups still registered once one has been removed: where the view lands after a clean-and-remove. */
+        workspacesAfter(removedWorkspaceId) {
+          return groups.filter((group) => group.workspaceId !== removedWorkspaceId)
+        },
+        groupExtras(workspaceId) {
+          return groupExtras(workspaceId)
         },
         exit() {
           if (!active && selected.size === 0 && visibleRows.size === 0) return
@@ -713,20 +865,32 @@ window.__ModuleLoader__.load({
       }
     })()
 
-    /** One pending batch-confirm request from the sidebar footer to the overlay. */
+    /** One pending batch-confirm request from the sidebar selection panel to the overlay. */
     let batchDeleteRequest = null
     const batchDeleteRequestListeners = new Set()
 
-    function requestBatchDelete() {
+    /**
+     * File one batch request from the sidebar selection panel.
+     * @param {{ removeWorkspaceId?: string, removeTitle?: string }} [options] - when the
+     *   selection is exactly one group, also unregister that group after a clean run.
+     */
+    function requestBatchDelete(options = {}) {
       const current = selectionStore.getSnapshot()
       if (!current.active || current.selectedItems.length === 0) return
+      const remove = typeof options.removeWorkspaceId === 'string' && options.removeWorkspaceId !== ''
+        ? { workspaceId: options.removeWorkspaceId, title: options.removeTitle || '' }
+        : null
+      // Only a clean-and-remove takes the untickable members along; a plain
+      // batch deletes exactly what is ticked.
+      const extras = remove === null ? [] : selectionStore.groupExtras(remove.workspaceId)
       batchDeleteRequest = {
         token: Date.now() + Math.random(),
-        items: current.selectedItems.map((item) => ({ ...item })),
+        items: [...current.selectedItems.map((item) => ({ ...item })), ...extras],
+        archivedCount: extras.filter((extra) => extra.archived).length,
+        remove,
       }
       for (const listener of [...batchDeleteRequestListeners]) listener()
     }
-
     function settleBatchDeleteRequest() {
       batchDeleteRequest = null
       for (const listener of [...batchDeleteRequestListeners]) listener()
@@ -815,7 +979,125 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Sidebar selection panel. It replaces the footer buttons while selection
+     * Group picker behind the select trigger: the sessions currently shown,
+     * then one row per group (and Ungrouped) with its deletable / hidden /
+     * running counts. Picking a group toggles its whole deletable set;
+     * archived members ride along even though no row shows a box for them.
+     * The menu is positioned fixed from the trigger's rect so a clipping
+     * ancestor in the sidebar can never cut it off.
+     */
+    function GroupSelectMenu({ t }) {
+      const selection = React.useSyncExternalStore(
+        selectionStore.subscribe,
+        selectionStore.getSnapshot,
+      )
+      const [open, setOpen] = React.useState(false)
+      const [anchor, setAnchor] = React.useState(null)
+      const triggerRef = React.useRef(null)
+      const menuRef = React.useRef(null)
+
+      const close = () => setOpen(false)
+      const toggleOpen = () => {
+        if (open) { close(); return }
+        const rect = triggerRef.current?.getBoundingClientRect?.()
+        setAnchor(rect
+          ? { left: rect.left, bottom: window.innerHeight - rect.top + 6, width: Math.max(rect.width, 232) }
+          : null)
+        setOpen(true)
+      }
+
+      React.useEffect(() => {
+        if (!open) return undefined
+        const onPointerDown = (event) => {
+          if (menuRef.current && !menuRef.current.contains(event.target)) close()
+        }
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') return
+          event.preventDefault()
+          event.stopPropagation()
+          close()
+        }
+        const onLayoutChange = () => close()
+        document.addEventListener('mousedown', onPointerDown, true)
+        window.addEventListener('keydown', onKeyDown, true)
+        window.addEventListener('resize', onLayoutChange)
+        return () => {
+          document.removeEventListener('mousedown', onPointerDown, true)
+          window.removeEventListener('keydown', onKeyDown, true)
+          window.removeEventListener('resize', onLayoutChange)
+        }
+      }, [open])
+
+      const shownLabel = selection.allVisibleSelected ? t('batchDeselectAll') : t('batchSelectAll')
+      const menuStyle = anchor === null ? undefined : {
+        position: 'fixed',
+        left: `${anchor.left}px`,
+        bottom: `${anchor.bottom}px`,
+        minWidth: `${anchor.width}px`,
+        maxWidth: 'min(320px, calc(100vw - 16px))',
+      }
+      const groups = selection.groupMenu
+      return h('div', { className: 'dsh-sd-select-menu-wrap' },
+        h('button', {
+          type: 'button',
+          className: 'dsh-sd-select-mini',
+          ref: triggerRef,
+          title: t('groupMenuLabel'),
+          'aria-haspopup': 'menu',
+          'aria-expanded': open ? 'true' : 'false',
+          onClick: toggleOpen,
+        },
+          h('span', { className: 'dsh-sd-select-menu-item-main' }, t('groupMenuTrigger')),
+          h('span', { className: 'dsh-sd-select-caret', 'aria-hidden': 'true' })),
+        open && anchor !== null
+          ? h('div', {
+            className: 'dsh-sd-select-menu',
+            role: 'menu',
+            'aria-label': t('groupMenuLabel'),
+            ref: menuRef,
+            style: menuStyle,
+          },
+            h('button', {
+              type: 'button',
+              role: 'menuitemcheckbox',
+              className: 'dsh-sd-select-menu-item',
+              'aria-checked': selection.allVisibleSelected ? 'true' : 'false',
+              'data-on': selection.allVisibleSelected ? 'true' : 'false',
+              disabled: !selection.canSelectVisible,
+              title: selection.canSelectVisible
+                ? t('batchSelectAllTitle', { n: selection.visibleSelectableCount })
+                : t('batchSelectAllDisabled'),
+              onClick: () => { selectionStore.toggleVisible(); close() },
+            },
+              h('span', { className: 'dsh-sd-select-menu-item-main' }, shownLabel),
+              h('span', { className: 'dsh-sd-select-menu-item-meta' }, String(selection.visibleSelectableCount))),
+            groups.length > 0 ? h('div', { className: 'dsh-sd-select-menu-sep', 'aria-hidden': 'true' }) : null,
+            groups.map((group) => {
+              const label = group.workspaceId === '' ? t('cleanupUngrouped') : (group.title || group.workspaceId)
+              const meta = [String(group.count)]
+              if (group.archived > 0) meta.push(t('cleanupArchivedTag', { m: group.archived }))
+              if (group.busy > 0) meta.push(t('cleanupBusyTag', { n: group.busy }))
+              return h('button', {
+                type: 'button',
+                role: 'menuitemcheckbox',
+                className: 'dsh-sd-select-menu-item',
+                key: group.workspaceId === '' ? '__ungrouped' : group.workspaceId,
+                'aria-checked': group.allSelected ? 'true' : 'false',
+                'data-on': group.allSelected ? 'true' : 'false',
+                disabled: group.count === 0,
+                title: group.busy > 0
+                  ? t('cleanupBusyBlocked', { n: group.busy })
+                  : (group.archived > 0 ? t('cleanupArchivedHint', { m: group.archived }) : undefined),
+                onClick: () => { selectionStore.selectGroup(group.ids); close() },
+              },
+                h('span', { className: 'dsh-sd-select-menu-item-main', title: label }, label),
+                h('span', { className: 'dsh-sd-select-menu-item-meta' }, meta.join(' · ')))
+            }))
+          : null)
+    }
+
+    /**
+     * Sidebar selection panel. It replaces the footer button while selection
      * mode is active and stays above the workspace list (no overlay over the
      * composer). In rail mode it collapses to one count badge that exits mode.
      */
@@ -842,6 +1124,8 @@ window.__ModuleLoader__.load({
           h('span', { className: 'dsh-sd-rail-badge' }, displayCount))
       }
 
+      const hint = count > 0 ? t('batchHint') : t('batchHintEmpty')
+      const whole = selection.wholeGroup
       return h('div', {
         className: 'dsh-sd-select-panel',
         role: 'region',
@@ -860,21 +1144,14 @@ window.__ModuleLoader__.load({
             'aria-label': t('batchExit'),
             onClick: () => selectionStore.exit(),
           }, h(CloseIcon))),
-        h('div', { className: 'dsh-sd-select-hint' }, count > 0 ? t('batchHint') : t('batchHintEmpty')),
+        h('div', { className: 'dsh-sd-select-hint' }, hint),
         h('div', { className: 'dsh-sd-select-row' },
-          h('button', {
-            type: 'button',
-            className: 'dsh-sd-select-mini',
-            disabled: !selection.canSelectVisible,
-            title: selection.canSelectVisible
-              ? t('batchSelectAllTitle', { n: selection.visibleSelectableCount })
-              : t('batchSelectAllDisabled'),
-            onClick: () => selectionStore.toggleVisible(),
-          }, selection.allVisibleSelected ? t('batchDeselectAll') : t('batchSelectAll')),
+          h(GroupSelectMenu, { t }),
           count > 0
             ? h('button', {
               type: 'button',
               className: 'dsh-sd-select-mini',
+              style: { flex: 'none' },
               onClick: () => selectionStore.clear(),
             }, t('batchClear'))
             : null),
@@ -887,9 +1164,18 @@ window.__ModuleLoader__.load({
         },
           h(TrashIcon),
           count > 0 ? t('batchDelete', { n: displayCount }) : t('batchDeleteEmpty')),
+        whole !== null
+          ? h('button', {
+            type: 'button',
+            className: 'dsh-sd-select-remove',
+            title: whole.hidden > 0
+              ? `${t('cleanupActionRemoveTitle', { m: whole.hidden })} · ${whole.title || whole.workspaceId}`
+              : `${t('cleanupActionRemove')} · ${whole.title || whole.workspaceId}`,
+            onClick: () => requestBatchDelete({ removeWorkspaceId: whole.workspaceId, removeTitle: whole.title }),
+          }, t('cleanupActionRemove'))
+          : null,
       )
     }
-
     const isMainViewOpen = (ctx, sessionId) => {
       try {
         const sessions = ctx?.get?.('sessions')
@@ -927,6 +1213,44 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * Unregister a workspace through the shipped `workspaces.delete`, so the
+     * sidebar bookkeeping is exactly what the official action would have done.
+     * Never throws: the sessions are already gone, so the outcome is a toast.
+     * @param {object} ctx - client plugin context.
+     * @param {string} workspaceId - the group to remove.
+     * @param {string} title - its display title, for the toast.
+     * @param {(key: string, params?: object) => string} t - translator.
+     * @returns {Promise<{ removed: boolean, toast: string }>} what happened.
+     */
+    const removeWorkspace = async (ctx, workspaceId, title, t) => {
+      try {
+        const workspaces = ctx?.get?.('workspaces')
+        if (typeof workspaces?.delete !== 'function') return { removed: false, toast: t('cleanupRemoveUnavailable') }
+        await workspaces.delete(workspaceId)
+        return { removed: true, toast: t('cleanupRemoveDone', { title: title || workspaceId }) }
+      } catch (error) {
+        return { removed: false, toast: t('cleanupRemoveFailed', { message: error instanceof Error ? error.message : String(error) }) }
+      }
+    }
+
+    /**
+     * Land in the first group still registered after one was removed.
+     * `openWorkspace` reuses or creates a blank session there and switches the
+     * main view; best effort only.
+     * @param {object} ctx - client plugin context.
+     * @param {string} removedWorkspaceId - the group that just vanished.
+     */
+    const openFirstAliveWorkspace = (ctx, removedWorkspaceId) => {
+      const first = selectionStore.workspacesAfter(removedWorkspaceId)[0]
+      if (first === undefined) return
+      try {
+        const uiWorkspace = ctx?.get?.('uiWorkspace')
+        if (typeof uiWorkspace?.openWorkspace === 'function') uiWorkspace.openWorkspace(first.workspaceId)
+      } catch {
+        // Navigation is best effort.
+      }
+    }
+    /**
      * Full-screen confirmation / progress / failure dialog for a batch. It is
      * mounted from shell.overlay and owns the serial delete runner so closing
      * the sidebar or any menu cannot interrupt it.
@@ -956,7 +1280,7 @@ window.__ModuleLoader__.load({
 
       const activeRun = request !== null && run !== null && run.token === request.token ? run : null
 
-      const runBatch = async (requestToken, items) => {
+      const runBatch = async (requestToken, items, remove) => {
         const openBefore = new Set(items.filter((item) => isMainViewOpen(ctx, item.id)).map((item) => item.id))
         const preferredWorkspaceId = items.find((item) => openBefore.has(item.id) && item.workspaceId)?.workspaceId || ''
        let ok = 0
@@ -1025,15 +1349,23 @@ window.__ModuleLoader__.load({
           })
         }
         refreshSessionsAfterBatch(ctx)
-        if (deletedOpen) {
-          window.setTimeout(() => openFreshAfterBatch(ctx, preferredWorkspaceId), 0)
-        }
         if (failures.length === 0) {
           selectionStore.exit()
           settleBatchDeleteRequest()
           setRun(null)
-          setToast(t('batchDone', { n: ok }))
+          if (remove) {
+            // Only a clean run takes the group with it: a failed session is
+            // still registered there, and removing the group would spill it
+            // into Ungrouped while the toast claims a thorough clean.
+            const outcome = await removeWorkspace(ctx, remove.workspaceId, remove.title, t)
+            setToast(outcome.toast)
+            if (deletedOpen || outcome.removed) window.setTimeout(() => openFirstAliveWorkspace(ctx, remove.workspaceId), 0)
+          } else {
+            setToast(t('batchDone', { n: ok }))
+            if (deletedOpen) window.setTimeout(() => openFreshAfterBatch(ctx, preferredWorkspaceId), 0)
+          }
         } else {
+          if (deletedOpen) window.setTimeout(() => openFreshAfterBatch(ctx, preferredWorkspaceId), 0)
           setRun({
             token: requestToken,
             phase: 'result',
@@ -1041,6 +1373,7 @@ window.__ModuleLoader__.load({
             progress: { done: items.length, total: items.length },
             ok,
             failures,
+            removeKept: remove !== null,
           })
         }
       }
@@ -1122,6 +1455,9 @@ window.__ModuleLoader__.load({
             h('h2', { className: 'dsh-sd-title' },
               t('batchFailureTitle', { ok: activeRun.ok, failed: activeRun.failures.length })),
             h('p', { className: 'dsh-sd-desc' }, t('batchFailureDesc')),
+            activeRun.removeKept
+              ? h('p', { className: 'dsh-sd-batch-note' }, t('batchRemoveSkipped'))
+              : null,
             h('div', { className: 'dsh-sd-batch-failures' },
               activeRun.failures.map((failure) => h('div', {
                 className: 'dsh-sd-batch-failure',
@@ -1138,6 +1474,12 @@ window.__ModuleLoader__.load({
               }, t('batchDismiss')))))
         } else {
           const hasOpen = items.some((item) => isMainViewOpen(ctx, item.id))
+          const confirmTitle = request.remove
+            ? t('cleanupConfirmTitle', { title: request.remove.title || request.remove.workspaceId })
+            : t('batchConfirmTitle', { n: items.length })
+          const confirmDesc = request.remove
+            ? t('cleanupConfirmDesc', { n: items.length })
+            : t('batchConfirmDesc', { n: items.length })
           const preview = items.slice(0, 6)
           dialogNode = h('div', {
             className: 'dsh-sd-overlay dsh-sd-batch-overlay',
@@ -1146,10 +1488,10 @@ window.__ModuleLoader__.load({
             className: 'dsh-sd-dialog',
             role: 'dialog',
             'aria-modal': true,
-            'aria-label': t('batchConfirmTitle', { n: items.length }),
+            'aria-label': confirmTitle,
           },
-            h('h2', { className: 'dsh-sd-title' }, t('batchConfirmTitle', { n: items.length })),
-            h('p', { className: 'dsh-sd-desc' }, t('batchConfirmDesc', { n: items.length })),
+            h('h2', { className: 'dsh-sd-title' }, confirmTitle),
+            h('p', { className: 'dsh-sd-desc' }, confirmDesc),
             h('ul', { className: 'dsh-sd-batch-list' },
               preview.map((item) => h('li', { className: 'dsh-sd-batch-item', key: item.id },
                 h('span', { className: 'dsh-sd-batch-dot', 'aria-hidden': 'true' }),
@@ -1161,6 +1503,10 @@ window.__ModuleLoader__.load({
                 ? h('li', { className: 'dsh-sd-batch-more' }, t('batchConfirmMore', { n: items.length - preview.length }))
                 : null),
             hasOpen ? h('p', { className: 'dsh-sd-batch-note' }, t('batchConfirmOpenNote')) : null,
+            request.archivedCount > 0
+              ? h('p', { className: 'dsh-sd-batch-note' }, t('cleanupArchivedNote', { m: request.archivedCount }))
+              : null,
+            request.remove ? h('p', { className: 'dsh-sd-batch-note' }, t('batchRemoveNote')) : null,
             h('div', { className: 'dsh-sd-footer' },
               h('button', {
                 type: 'button',
@@ -1172,8 +1518,8 @@ window.__ModuleLoader__.load({
                 type: 'button',
                 className: 'dsh-sd-btn',
                 'data-danger': 'true',
-                onClick: () => { void runBatch(request.token, items) },
-              }, t('batchDelete', { n: items.length })))))
+                onClick: () => { void runBatch(request.token, items, request.remove) },
+              }, request.remove ? t('cleanupActionRemove') : t('batchDelete', { n: items.length })))))
         }
       }
 
@@ -1184,47 +1530,15 @@ window.__ModuleLoader__.load({
     }
 
     /* ------------------------------------------------------------------ *
-     * Group cleanup (bulk delete) + the "group I just deleted" follow-up.
+     * The sidebar-foot Organize action: one entry for every bulk job.
      *
-     * Two facts shape this design:
-     *   1. This DSH version has no injectable workspace-row menu, so a
-     *      "delete the whole group" action cannot sit on the group header.
-     *      We also never hijack the shipped Delete-workspace dialog, whose
-     *      contract is "sessions stay and move to Ungrouped".
-     *   2. The shell.overlay occupant does NOT receive the workspace/status
-     *      hooks (only the sidebar footer action does), so the footer action
-     *      is the single producer: it publishes the live workspace list and
-     *      the session statuses into a tiny module bridge, and the overlay
-     *      panel is a pure consumer of that bridge.
+     * The footer action is the only sidebar seat that receives the
+     * workspace / status / session hooks, so it is the single producer: it
+     * publishes an address book (every session with its owner, liveness and
+     * archived state) plus the live group list into the selection store, and
+     * the row checkboxes, the selection panel, the group picker and the
+     * batch dialog are all consumers of that one store.
      * ------------------------------------------------------------------ */
-
-    const cleanupBridge = {
-      /** @type {boolean} manual panel visibility */
-      open: false,
-      /** @type {Array<{workspaceId: string, title?: string, path?: string, sessionIds: string[]}>} */
-      workspaces: [],
-      /** @type {Map<string, object> | Record<string, object> | null} */
-      statuses: null,
-      /** @type {string[]} sessions owned by no workspace (the "Ungrouped" bucket) */
-      ungroupedSessionIds: [],
-    }
-    const cleanupBridgeListeners = new Set()
-
-    /** @param {Partial<typeof cleanupBridge>} patch - fields to merge. */
-    function publishCleanup(patch) {
-      Object.assign(cleanupBridge, patch)
-      for (const listener of cleanupBridgeListeners) listener()
-    }
-
-    function useCleanupBridge() {
-      const [value, setValue] = React.useState(cleanupBridge)
-      React.useEffect(() => {
-        const listener = () => setValue({ ...cleanupBridge })
-        cleanupBridgeListeners.add(listener)
-        return () => cleanupBridgeListeners.delete(listener)
-      }, [])
-      return value
-    }
 
     /** Minimal broom glyph; inline so no icon package is required. */
     function BroomIcon() {
@@ -1240,12 +1554,13 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Sidebar-footer action. It is the only seat with the workspace/status
-     * hooks, so it (a) opens the manual panel, (b) publishes the data that
-     * panel renders, and (c) notices a workspace that disappeared and files
-     * the "clean the spilled sessions?" follow-up.
+     * Sidebar-footer action. One button enters selection mode; the panel that
+     * replaces it offers hand picking, whole-group picking (archived members
+     * included) and, when the selection is exactly one group, removing that
+     * group after a clean run. The effect below is also the single place that
+     * drops selected sessions that became busy or vanished meanwhile.
      */
-    function CleanupFooterAction({ wide, useWorkspaces, useSessionStatus, useSessions, ctx, t }) {
+    function SidebarFooterAction({ wide, useWorkspaces, useSessionStatus, useSessions, ctx, t }) {
       const batchActive = React.useSyncExternalStore(selectionStore.subscribe, selectionStore.isActive)
       const workspaces = useWorkspaces((state) => (Array.isArray(state?.items) ? state.items : []))
       const archivedSessionIds = useWorkspaces((state) => state?.archivedSessionIds)
@@ -1257,43 +1572,15 @@ window.__ModuleLoader__.load({
       const summaries = typeof useSessions === 'function'
         ? useSessions((state) => state?.byId)
         : undefined
-      // Sessions owned by no workspace are what the sidebar shows as
-      // "Ungrouped"; subagent children never belong in that bucket.
-      const owned = new Set()
-      for (const workspace of workspaces) for (const id of workspace?.sessionIds ?? []) owned.add(id)
-      const ungroupedSessionIds = Object.values(summaries ?? {})
-        .filter((summary) => summary !== null && typeof summary === 'object' &&
-          summary.origin !== 'subagent' && owned.has(summary.id) === false)
-        .map((summary) => summary.id)
-      /** @param {string} sessionId - id to classify. @returns {boolean} hidden inside a workspace row. */
-      const isArchived = (sessionId) => archivedSet.has(sessionId)
-      /** @param {string} sessionId - id to classify. @returns {boolean} a subagent child, not a user row. */
-      const isSubagent = (sessionId) => summaries?.[sessionId]?.origin === 'subagent'
-      /** @param {string[]} sessionIds - a group's members. @returns {{visible: number, archived: number}} */
-      const splitCount = (sessionIds) => {
-        let visible = 0
-        let archived = 0
-        for (const sessionId of sessionIds) {
-          if (isArchived(sessionId)) archived += 1
-          else if (isSubagent(sessionId)) archived += 1
-          else visible += 1
-        }
-        return { visible, archived }
-      }
-      const ungroupedSplit = splitCount(ungroupedSessionIds)
-      const total = workspaces.reduce((count, workspace) => count + (workspace?.sessionIds?.length ?? 0), 0) +
-        ungroupedSessionIds.length
 
-      // Publish the metadata the row checkboxes and batch dialog need. This
-      // is also the single place that removes selected sessions that became
-      // busy, archived, or disappeared while selection mode was active.
       React.useEffect(() => {
         const owners = new Map()
+        const groups = []
         for (const workspace of workspaces) {
           const workspaceTitle = workspace.title || workspace.path || workspace.workspaceId || ''
-          for (const id of workspace?.sessionIds ?? []) {
-            owners.set(id, { workspaceId: workspace.workspaceId, workspaceTitle })
-          }
+          const sessionIds = [...(workspace?.sessionIds ?? [])]
+          groups.push({ workspaceId: workspace.workspaceId, title: workspaceTitle, sessionIds })
+          for (const id of sessionIds) owners.set(id, { workspaceId: workspace.workspaceId, workspaceTitle })
         }
         const entries = []
         for (const summary of Object.values(summaries ?? {})) {
@@ -1304,6 +1591,8 @@ window.__ModuleLoader__.load({
           const busy = summary.running === true || status?.running === true ||
             (status?.pendingInteraction !== undefined && status?.pendingInteraction !== null)
           const archived = archivedSet.has(id)
+          // A real user session (not a subagent child, not an untouched blank).
+          const userSession = summary.origin !== 'subagent' && summary.blank !== true
           const owner = owners.get(id)
           entries.push({
             id,
@@ -1312,32 +1601,23 @@ window.__ModuleLoader__.load({
               : (typeof summary.title === 'string' && summary.title !== '' ? summary.title : t('untitledSession')),
             workspaceId: owner?.workspaceId ?? '',
             workspaceTitle: owner?.workspaceTitle ?? '',
-            selectable: summary.origin !== 'subagent' && summary.blank !== true && !archived && !busy,
+            // A row may tick it: idle, visible, real.
+            selectable: userSession && !archived && !busy,
+            // No row shows a box for it; only Clean and remove group takes it along.
+            carryable: summary.origin !== 'subagent' && !busy && (archived || summary.blank === true),
+            archived,
+            busy,
           })
         }
-        selectionStore.setDirectory(entries)
+        selectionStore.setDirectory(entries, groups)
       }, [workspaces, statuses, summaries, archivedSet, t])
 
-      // Publish the live view for the overlay panel (it has no hooks).
-      React.useEffect(() => {
-        publishCleanup({
-          workspaces: workspaces.map((workspace) => {
-            const sessionIds = [...(workspace.sessionIds ?? [])]
-            return {
-              workspaceId: workspace.workspaceId,
-              title: workspace.title,
-              path: workspace.path,
-              sessionIds,
-              ...splitCount(sessionIds),
-            }
-          }),
-          statuses,
-          ungroupedSessionIds,
-          ungroupedVisible: ungroupedSplit.visible,
-          ungroupedArchived: ungroupedSplit.archived,
-        })
-      }, [workspaces, statuses, summaries])
-
+      // Hide the entry while there is nothing to organize at all.
+      const owned = new Set()
+      for (const workspace of workspaces) for (const id of workspace?.sessionIds ?? []) owned.add(id)
+      const ungrouped = Object.values(summaries ?? {}).filter((summary) =>
+        summary !== null && typeof summary === 'object' && summary.origin !== 'subagent' && owned.has(summary.id) === false).length
+      const total = workspaces.reduce((count, workspace) => count + (workspace?.sessionIds?.length ?? 0), 0) + ungrouped
       if (total === 0) return null
       return h('div', {
         className: 'dsh-sd-footer-group',
@@ -1346,367 +1626,16 @@ window.__ModuleLoader__.load({
       },
         batchActive
           ? h(SidebarSelectionPanel, { wide, t })
-          : h(React.Fragment, null,
-            h('button', {
-              type: 'button',
-              className: 'dsh-sd-foot',
-              title: t('batchFooter'),
-              'aria-label': t('batchFooter'),
-              onClick: () => {
-                publishCleanup({ open: false })
-                selectionStore.setActive(true)
-              },
-            },
-              h(BatchIcon),
-              wide ? h('span', null, t('batchFooter')) : null),
-            h('button', {
-              type: 'button',
-              className: 'dsh-sd-foot',
-              title: t('cleanupFooter'),
-              'aria-label': t('cleanupFooter'),
-              onClick: () => {
-                selectionStore.exit()
-                publishCleanup({ open: true })
-              },
-            },
-              h(BroomIcon),
-              wide ? h('span', null, t('cleanupFooter')) : null)),
-      )
-    }
-
-    /**
-     * Overlay side of the group cleanup: the manual group list, the
-     * "the group you deleted left N sessions behind" follow-up, one shared
-     * serial runner (with the whole-batch idle gate), and the result toast.
-     */
-    function CleanupPanel({ t, ctx }) {
-      const bridge = useCleanupBridge()
-      const [target, setTarget] = React.useState(null)
-      const [progress, setProgress] = React.useState(null)
-      const [error, setError] = React.useState(null)
-      const [toast, setToast] = React.useState(null)
-
-      React.useEffect(() => {
-        if (toast === null) return
-        const timer = window.setTimeout(() => setToast(null), 3600)
-        return () => window.clearTimeout(timer)
-      }, [toast])
-
-      React.useEffect(() => {
-        if (!bridge.open) {
-          setTarget(null)
-          setProgress(null)
-          setError(null)
-        }
-      }, [bridge.open])
-
-      /** @param {string} sessionId - id to classify. @returns {boolean} busy. */
-      const isBusy = (sessionId) => {
-        const statuses = bridge.statuses
-        const status = statuses instanceof Map ? statuses.get(sessionId) : statuses?.[sessionId]
-        return status?.running === true ||
-          (status?.pendingInteraction !== undefined && status?.pendingInteraction !== null)
-      }
-
-      /** Refresh the client session list so deleted rows cannot linger. */
-      const refreshSessions = () => {
-        try {
-          const sessions = ctx?.get?.('sessions')
-          const refreshed = sessions?.refresh?.()
-          if (refreshed && typeof refreshed.catch === 'function') refreshed.catch(() => {})
-        } catch {
-          // Refresh is a convenience.
-        }
-      }
-
-      /**
-       * Land in the first remaining workspace after its group got deleted.
-       * `openWorkspace` reuses/creates a blank session there and switches the
-       * main view, which is what "进入第一个还活着的分组" means.
-       * @param {string} removedWorkspaceId - the group that just vanished.
-       */
-      const openFirstAliveWorkspace = (removedWorkspaceId) => {
-        const alive = (bridge.workspaces ?? []).filter((workspace) => workspace.workspaceId !== removedWorkspaceId)
-        const first = alive[0]
-        if (first === undefined) return
-        try {
-          const uiWorkspace = ctx?.get?.('uiWorkspace')
-          if (typeof uiWorkspace?.openWorkspace === 'function') uiWorkspace.openWorkspace(first.workspaceId)
-        } catch {
-          // Navigation is best effort.
-        }
-      }
-
-      /**
-       * Delete one batch serially behind the whole-batch idle gate.
-       * @param {string[]} sessionIds - every member to delete.
-       * @returns {Promise<{ok: number, failed: number, openDeleted: boolean} | null>} null when refused.
-       */
-      const deleteBatch = async (sessionIds) => {
-        setError(null)
-        // Read the main-view retain counts BEFORE deleting: an unload clears
-        // them, so afterwards there is no way to tell whether the conversation
-        // on screen was part of this batch.
-        const openDeleted = sessionIds.some((sessionId) => {
-          try {
-            const sessions = ctx?.get?.('sessions')
-            return (sessions?.retainInfo?.(sessionId)?.getSnapshot?.()?.retainedBy?.mainView ?? 0) > 0
-          } catch {
-            return false
-          }
-        })
-        try {
-          const query = sessionIds.map((sessionId) => encodeURIComponent(sessionId)).join(',')
-          const precheck = await fetch(`/_dsh-session-clean/precheck?sessionIds=${query}`, {
-            credentials: 'same-origin',
-          }).then((response) => response.json()).catch(() => ({}))
-         if (precheck?.ok !== true) {
-            // Only a real busy report says "running"; a 400 (over the limit,
-            // bad id) or an unreachable host must not masquerade as one.
-            setError(Array.isArray(precheck?.busy)
-              ? t('cleanupBusyBlocked', { n: precheck.busy.length })
-              : t('cleanupPrecheckFailed', { detail: precheck?.error ?? t('cleanupPrecheckUnreachable') }))
-           return null
-         }
-          let ok = 0
-          let failed = 0
-          setProgress({ done: 0, total: sessionIds.length })
-          for (let index = 0; index < sessionIds.length; index += 1) {
-            try {
-              const response = await fetch('/_dsh-session-clean/delete', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ sessionId: sessionIds[index] }),
-              })
-              const payload = await response.json().catch(() => ({}))
-              // A partly-landed delete (Segment store / payload / still live) is a failure here too.
-              if (response.ok && payload?.ok === true && degradedDeleteOutcome(payload) === null) ok += 1
-              else failed += 1
-            } catch {
-              failed += 1
-            }
-            setProgress({ done: index + 1, total: sessionIds.length })
-          }
-          refreshSessions()
-          setProgress(null)
-          setToast(failed === 0 ? t('cleanupDone', { n: ok }) : t('cleanupPartial', { n: ok, m: failed }))
-          return { ok, failed, openDeleted }
-        } catch (reason) {
-          setError(reason instanceof Error ? reason.message : String(reason))
-          setProgress(null)
-          return null
-        }
-      }
-
-      /** Manual panel: clean one live workspace. */
-      const cleanWorkspace = async (workspace) => {
-        const result = await deleteBatch([...(workspace?.sessionIds ?? [])])
-        if (result === null) return
-        setTarget(null)
-        if (result.failed === 0) publishCleanup({ open: false })
-        // The workspace still exists, so land in a fresh session of it rather
-        // than staying on the transcript we just deleted.
-        if (result.openDeleted) {
-          try {
-            const uiWorkspace = ctx?.get?.('uiWorkspace')
-            if (typeof uiWorkspace?.startSession === 'function') uiWorkspace.startSession(workspace.workspaceId)
-          } catch {
-            // Navigation is best effort.
-          }
-        }
-      }
-
-      /**
-       * Manual panel: clean the Ungrouped bucket (sessions no workspace owns).
-       * There is no workspace to land in, so the view falls back to the first
-       * remaining workspace.
-       */
-      const cleanUngrouped = async (sessionIds) => {
-        const result = await deleteBatch([...sessionIds])
-        if (result === null) return
-        setTarget(null)
-        if (result.failed === 0) publishCleanup({ open: false })
-        if (result.openDeleted) openFirstAliveWorkspace('')
-      }
-
-      /**
-       * Clean one workspace AND unregister the group in one pass — the panel's
-       * "thorough" action. The group removal reuses the shipped
-       * workspaces.delete, so the sidebar bookkeeping is exactly what the
-       * official action would have done; the difference is that the sessions
-       * are gone first instead of spilling into Ungrouped.
-       * @param {{workspaceId: string, title?: string, path?: string, sessionIds: string[]}} workspace - target group.
-       */
-      const cleanWorkspaceAndRemove = async (workspace) => {
-        const result = await deleteBatch([...(workspace?.sessionIds ?? [])])
-        if (result === null) return
-        // A partial batch keeps its group: the sessions that failed are still
-        // registered to it, and removing the group would spill them into
-        // Ungrouped while the toast claims a thorough clean. deleteBatch has
-        // already said "n deleted, m failed"; leave that message standing.
-        if (result.failed > 0) {
-          setTarget(null)
-          if (result.openDeleted) openFirstAliveWorkspace(workspace.workspaceId)
-          return
-        }
-        let removed = false
-        try {
-          const workspaces = ctx?.get?.('workspaces')
-          if (typeof workspaces?.delete === 'function') {
-            await workspaces.delete(workspace.workspaceId)
-            removed = true
-          } else {
-            setError(t('cleanupRemoveUnavailable'))
-          }
-        } catch (reason) {
-          setError(reason instanceof Error ? reason.message : String(reason))
-        }
-        setTarget(null)
-        if (removed) {
-          publishCleanup({ open: false })
-          setToast(t('cleanupRemoveDone', { title: workspace.title || workspace.path || workspace.workspaceId }))
-        }
-        if (result.openDeleted || removed) openFirstAliveWorkspace(workspace.workspaceId)
-      }
-
-      const groups = (bridge.workspaces ?? []).filter((workspace) => (workspace?.sessionIds?.length ?? 0) > 0)
-      const ungroupedIds = (bridge.ungroupedSessionIds ?? []).filter((sessionId) => typeof sessionId === 'string')
-      const showUngrouped = ungroupedIds.length > 0
-      const toastNode = toast !== null ? h('div', { className: 'dsh-sd-toast' }, toast) : null
-
-      if (!bridge.open) return toastNode
-
-      return h(React.Fragment, null,
-        h('div', { className: 'dsh-sd-overlay', role: 'presentation' },
-          h('div', {
-            className: 'dsh-sd-dialog dsh-sd-panel',
-            role: 'dialog', 'aria-modal': true, 'aria-label': t('cleanupTitle'),
+          : h('button', {
+            type: 'button',
+            className: 'dsh-sd-foot',
+            title: t('organizeFooterTitle'),
+            'aria-label': t('organizeFooterTitle'),
+            onClick: () => selectionStore.setActive(true),
           },
-            target === null
-              ? h(React.Fragment, null,
-                h('h2', { className: 'dsh-sd-title' }, t('cleanupTitle')),
-                h('p', { className: 'dsh-sd-desc' }, t('cleanupDesc')),
-                progress !== null ? h('p', { className: 'dsh-sd-note' }, t('cleanupWorking', progress)) : null,
-                error !== null ? h('p', { className: 'dsh-sd-warn' }, error) : null,
-                h('div', { className: 'dsh-sd-groups' },
-                  groups.length === 0
-                    ? h('div', { className: 'dsh-sd-empty' }, t('cleanupEmpty'))
-                    : groups.map((workspace) => {
-                      const count = workspace?.sessionIds?.length ?? 0
-                      const busy = (workspace?.sessionIds ?? []).filter(isBusy).length
-                      return h('div', { className: 'dsh-sd-group', key: workspace.workspaceId },
-                        h('div', { className: 'dsh-sd-group-main' },
-                          h('div', { className: 'dsh-sd-group-title' }, workspace.title || workspace.path || workspace.workspaceId),
-                          h('div', { className: 'dsh-sd-group-meta' }, workspace.path ?? ''),
-                        ),
-                        h('span', { className: 'dsh-sd-count' },
-                          // Hidden members are part of the batch the dialog
-                          // will delete, so spell out the total instead of
-                          // showing "0 sessions" for an archive-only group.
-                          (workspace.archived ?? 0) > 0
-                            ? t('cleanupCountTotal', { n: count })
-                            : t('cleanupCount', { n: workspace.visible ?? count }),
-                          (workspace.archived ?? 0) > 0
-                            ? ` · ${t('cleanupArchivedTag', { m: workspace.archived })}`
-                            : '',
-                          busy > 0 ? ` · ${t('cleanupBusyTag', { n: busy })}` : ''),
-                        h('button', {
-                          type: 'button',
-                          className: 'dsh-sd-mini',
-                          disabled: busy > 0 || progress !== null,
-                          title: busy > 0 ? t('cleanupBusyBlocked', { n: busy }) : undefined,
-                          onClick: () => { setError(null); setTarget(workspace) },
-                        }, t('cleanupAction')),
-                      )
-                    }),
-                ),
-                // "Ungrouped" is a sidebar bucket, not a workspace: sessions
-                // spilled from a deleted group (or created outside any
-                // workspace) live there and nothing else can clear them.
-                showUngrouped
-                  ? h('div', { className: 'dsh-sd-groups' },
-                    h('div', { className: 'dsh-sd-group', key: 'dsh-sd-ungrouped' },
-                      h('div', { className: 'dsh-sd-group-main' },
-                        h('div', { className: 'dsh-sd-group-title' }, t('cleanupUngrouped')),
-                        h('div', { className: 'dsh-sd-group-meta' }, t('cleanupUngroupedHint')),
-                      ),
-                      h('span', { className: 'dsh-sd-count' },
-                        (bridge.ungroupedArchived ?? 0) > 0
-                          ? t('cleanupCountTotal', { n: ungroupedIds.length })
-                          : t('cleanupCount', { n: bridge.ungroupedVisible ?? ungroupedIds.length }),
-                        (bridge.ungroupedArchived ?? 0) > 0
-                          ? ` · ${t('cleanupArchivedTag', { m: bridge.ungroupedArchived })}`
-                          : '',
-                        (() => {
-                          const busy = ungroupedIds.filter(isBusy).length
-                          return busy > 0 ? ` · ${t('cleanupBusyTag', { n: busy })}` : ''
-                        })()),
-                      h('button', {
-                        type: 'button',
-                        className: 'dsh-sd-mini',
-                        disabled: ungroupedIds.filter(isBusy).length > 0 || progress !== null,
-                        title: ungroupedIds.filter(isBusy).length > 0
-                          ? t('cleanupBusyBlocked', { n: ungroupedIds.filter(isBusy).length })
-                          : undefined,
-                        onClick: () => {
-                          setError(null)
-                          setTarget({ ungrouped: true, title: t('cleanupUngrouped'), sessionIds: ungroupedIds })
-                        },
-                      }, t('cleanupAction')),
-                    ),
-                  )
-                  : null,
-                h('div', { className: 'dsh-sd-footer' },
-                  h('button', {
-                    type: 'button', className: 'dsh-sd-btn',
-                    onClick: () => publishCleanup({ open: false }),
-                  }, t('cleanupClose')),
-                ),
-              )
-              : h(React.Fragment, null,
-                h('h2', { className: 'dsh-sd-title' },
-                  t('cleanupConfirmTitle', { title: target.title || target.path || target.workspaceId || '' })),
-                h('p', { className: 'dsh-sd-desc' }, t('cleanupConfirmDesc', { n: target?.sessionIds?.length ?? 0 })),
-                target?.ungrouped === true
-                  ? ((bridge.ungroupedArchived ?? 0) > 0
-                    ? h('p', { className: 'dsh-sd-note' }, t('cleanupArchivedNote', { m: bridge.ungroupedArchived }))
-                    : null)
-                  : ((target?.archived ?? 0) > 0
-                    ? h('p', { className: 'dsh-sd-note' }, t('cleanupArchivedNote', { m: target.archived }))
-                    : null),
-                progress !== null ? h('p', { className: 'dsh-sd-note' }, t('cleanupWorking', progress)) : null,
-                error !== null ? h('p', { className: 'dsh-sd-warn' }, error) : null,
-                target?.ungrouped === true
-                  ? null
-                  : h('p', { className: 'dsh-sd-note' }, t('cleanupButtonHints')),
-                h('div', { className: 'dsh-sd-footer' },
-                  h('button', {
-                    type: 'button', className: 'dsh-sd-btn', disabled: progress !== null,
-                    onClick: () => { if (progress === null) { setTarget(null); setError(null) } },
-                  }, t('cancel')),
-                  target?.ungrouped === true
-                    ? null
-                    : h('button', {
-                      type: 'button', className: 'dsh-sd-btn', disabled: progress !== null,
-                      onClick: () => { if (progress === null) void cleanWorkspaceAndRemove(target) },
-                    }, progress !== null ? t('deleting') : t('cleanupActionRemove')),
-                  h('button', {
-                    type: 'button', className: 'dsh-sd-btn', 'data-danger': true, disabled: progress !== null,
-                    onClick: () => {
-                      if (progress !== null) return
-                      if (target?.ungrouped === true) void cleanUngrouped(target.sessionIds ?? [])
-                      else void cleanWorkspace(target)
-                    },
-                  }, progress !== null ? t('deleting') : t('confirmAction')),
-                ),
-              ),
-          ),
-        ),
-        toastNode,
-      )
+            h(BroomIcon),
+            wide ? h('span', null, t('organizeFooter')) : null))
     }
-
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
@@ -1721,8 +1650,8 @@ window.__ModuleLoader__.load({
 
         ctx.slots.inject('sidebar.footer.action', () =>
           ctx.slots.register(
-            { name: 'sidebar.footer.action', id: 'dsh-session-clean', order: 20, label: () => t('cleanupFooter') },
-            (props) => h(CleanupFooterAction, { ...props, t }),
+            { name: 'sidebar.footer.action', id: 'dsh-session-clean', order: 20, label: () => t('organizeFooter') },
+            (props) => h(SidebarFooterAction, { ...props, t }),
           ),
         )
 
@@ -1756,16 +1685,6 @@ window.__ModuleLoader__.load({
           ),
         )
 
-        // Cleanup panel rides its own overlay cell (order 10) so it sits above
-        // the per-session dialog layer and reads as a separate surface.
-        // NOTE: the owner passes the standard hooks (`useWorkspaces`,
-        // `useSessionStatus`, …) as props — they must be forwarded.
-        ctx.slots.inject('shell.overlay', () =>
-          ctx.slots.register(
-            { name: 'shell.overlay', id: 'dsh-session-clean-cleanup', order: 10 },
-            (props) => h(CleanupPanel, { ...props, t, ctx }),
-          ),
-        )
       },
     }
   },
