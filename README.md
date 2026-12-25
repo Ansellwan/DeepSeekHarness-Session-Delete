@@ -15,7 +15,7 @@
 
 DeepSeek Harness has archive, rename and fork — but no way to **delete** a conversation. This plugin adds the missing red **Delete session** row to every session's `⋯` menu, with a confirmation dialog in front of it. It deletes for real: no hidden leftovers that quietly come back.
 
-![Delete session in the session menu](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo.png) ![Confirmation dialog](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo-confirm.png) ![Greyed out while the session is busy](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo-busy.png)
+![Delete session in the session menu](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo.png) ![Confirmation dialog](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo-confirm.png)
 
 ### Install
 
@@ -52,7 +52,7 @@ dsh plugin --profile desktop remove dsh-session-clean
 - It greys out by itself while that session is busy (replying, or waiting for your approval or answer).
 - Archived sessions can be deleted too — clearing the archive out is the main reason people install this.
 - One confirmation dialog, then it is done.
-- One **Organize** action at the sidebar foot: enter batch selection, tick sessions or pick a whole group (archived included), confirm once and delete them together; when the selection is exactly one group, remove the group as well
+- One **Organize** action at the sidebar foot: enter batch selection, tick sessions or pick a whole group, confirm once and delete exactly the ticked sessions (archived ones stay); when the selection is exactly one group, remove the group — archived sessions included — as well
 
 ### Batch delete and group tidy-up
 
@@ -191,7 +191,7 @@ Two limits:
 
 DSH 有归档、重命名、分叉，却**没有删除会话**。这个插件在侧栏每个会话的 `⋯` 菜单里补上一项红色「删除会话」，点之前先弹确认框。删就是真删：不会给你留个"看起来删了、过两天又冒出来"的尾巴。
 
-![会话菜单中的「删除会话」](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo.png) ![删除确认框](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo-confirm.png) ![会话运行中，删除自动置灰](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo-busy.png)
+![会话菜单中的「删除会话」](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo.png) ![删除确认框](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo-confirm.png)
 
 ### 安装
 
@@ -228,7 +228,7 @@ dsh plugin --profile desktop remove dsh-session-clean
 - 会话正在干活时（回复中，或等你审批 / 回答）**自动变灰**，点不动
 - **已归档的会话一样能删**——清库存最好用
 - 删除前弹一次确认框，确认后才动手
-- 侧栏底部一个「**整理**」入口：进入批量选择，逐个勾选、按分组一键选中（含已归档会话），确认一次删掉所选会话；选中的恰好是一整组时，还能连分组一起移除
+- 侧栏底部一个「**整理**」入口：进入批量选择，逐个勾选、按分组一键选中，确认一次删掉所选会话（已归档的不随「删除 N 项」走，只有「清空并移除分组」才连它们一起删）；选中的恰好是一整组时，还能连分组一起移除
 
 ### 批量删除与按分组整理
 
