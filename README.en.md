@@ -5,7 +5,7 @@
 [![downloads](https://img.shields.io/npm/dm/dsh-session-clean?label=downloads)](https://www.npmjs.com/package/dsh-session-clean)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 
-[Changelog](https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/releases) · [Feedback](https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/issues) · [简体中文](README.md)
+[Changelog](CHANGELOG.md) · [Feedback](https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/issues) · [简体中文](README.md)
 
 DeepSeek Harness can archive, rename and fork a conversation — but it cannot **delete** one. This plugin fills the gap: single deletes that are real, batch deletes, and a whole workspace cleaned out in one go.
 
@@ -195,6 +195,6 @@ MIT
 
 <div align="center">
 
-[Changelog](https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/releases) · [Feedback](https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/issues) · [简体中文](README.md)
+[Changelog](CHANGELOG.md) · [Feedback](https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/issues) · [简体中文](README.md)
 
 </div>

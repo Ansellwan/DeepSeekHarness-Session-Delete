@@ -5,7 +5,7 @@
 [![downloads](https://img.shields.io/npm/dm/dsh-session-clean?label=downloads)](https://www.npmjs.com/package/dsh-session-clean)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow)](LICENSE)
 
-[更新日志](https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/releases) · [反馈问题](https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/issues) · [English](README.en.md)
+[更新日志](CHANGELOG.md) · [反馈问题](https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/issues) · [English](README.en.md)
 
 DSH 有归档、重命名、分叉，却**没有删除会话**。这个插件把它补齐：删就是真删，批量也能删，还能连分组一起清。
 
@@ -195,6 +195,6 @@ MIT
 
 <div align="center">
 
-[更新日志](https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/releases) · [反馈问题](https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/issues) · [English](README.en.md)
+[更新日志](CHANGELOG.md) · [反馈问题](https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/issues) · [English](README.en.md)
 
 </div>
