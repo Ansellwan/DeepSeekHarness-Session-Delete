@@ -23,7 +23,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     // Human-synced copy of package.json#version: client bundles cannot read
     // package.json at runtime. Bump together with `npm version`.
-    const VERSION = '1.8.0'
+    const VERSION = '1.8.1'
 
     const React = require('react')
     const h = React.createElement
@@ -87,7 +87,6 @@ window.__ModuleLoader__.load({
         batchConfirmTitle: '删除所选的 {n} 个会话？',
         batchConfirmDesc: '将永久删除以下 {n} 个会话及其本地数据，删除后无法恢复。',
         batchConfirmOpenNote: '其中包含当前正在查看的会话；删除完成后会自动新建一个会话。',
-        batchConfirmMore: '还有 {n} 个会话未显示',
         batchProgress: '正在删除 {done}/{total}…',
         batchWorking: '正在批量删除…',
         batchFailureTitle: '已删除 {ok} 个，{failed} 个未完成',
@@ -155,7 +154,6 @@ window.__ModuleLoader__.load({
         batchConfirmTitle: 'Delete the {n} selected sessions?',
         batchConfirmDesc: 'This permanently deletes these {n} sessions and their local data. It cannot be undone.',
         batchConfirmOpenNote: 'This includes the session you are viewing; a fresh session opens after the delete finishes.',
-        batchConfirmMore: 'and {n} more',
         batchProgress: 'Deleting {done}/{total}…',
         batchWorking: 'Deleting selected sessions…',
         batchFailureTitle: 'Deleted {ok}, {failed} not completed',
@@ -260,13 +258,12 @@ window.__ModuleLoader__.load({
 .dsh-sd-select-remove:hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 10%, transparent); }
 .dsh-sd-select-remove:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #6aa7ff)); outline-offset: 2px; }
 .dsh-sd-batch-overlay { z-index: 10020; }
-.dsh-sd-batch-list { list-style: none; max-height: 210px; margin: 0 0 14px; padding: 0; overflow: auto; border: .5px solid var(--dsw-alias-border-l2, #333); border-radius: 12px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, #242424) 52%, transparent); }
+.dsh-sd-batch-list { list-style: none; max-height: 210px; margin: 0 0 14px; padding: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; border: .5px solid var(--dsw-alias-border-l2, #333); border-radius: 12px; background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, #242424) 52%, transparent); }
 .dsh-sd-batch-item { box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 6px 10px; border-bottom: .5px solid var(--dsw-alias-border-l1, #333); font-size: 13px; }
 .dsh-sd-batch-item:last-child { border-bottom: 0; }
 .dsh-sd-batch-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-error-primary, #e5484d); opacity: .85; }
 .dsh-sd-batch-item-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-primary, #eee); }
 .dsh-sd-batch-item-meta { flex: none; max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-tertiary, #888); font-size: 11.5px; }
-.dsh-sd-batch-more { padding: 7px 10px; color: var(--dsw-alias-label-secondary, #999); font-size: 12px; }
 .dsh-sd-batch-progress { height: 5px; margin: 4px 0 14px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 14%, transparent); }
 .dsh-sd-batch-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--dsw-alias-state-error-primary, #e5484d); transition: width .18s ease; }
 .dsh-sd-batch-failures { max-height: 180px; margin: 0 0 14px; overflow: auto; border: .5px solid var(--dsw-alias-border-l2, #333); border-radius: 12px; }
@@ -1480,7 +1477,6 @@ window.__ModuleLoader__.load({
           const confirmDesc = request.remove
             ? t('cleanupConfirmDesc', { n: items.length })
             : t('batchConfirmDesc', { n: items.length })
-          const preview = items.slice(0, 6)
           dialogNode = h('div', {
             className: 'dsh-sd-overlay dsh-sd-batch-overlay',
             role: 'presentation',
@@ -1493,15 +1489,12 @@ window.__ModuleLoader__.load({
             h('h2', { className: 'dsh-sd-title' }, confirmTitle),
             h('p', { className: 'dsh-sd-desc' }, confirmDesc),
             h('ul', { className: 'dsh-sd-batch-list' },
-              preview.map((item) => h('li', { className: 'dsh-sd-batch-item', key: item.id },
+              items.map((item) => h('li', { className: 'dsh-sd-batch-item', key: item.id },
                 h('span', { className: 'dsh-sd-batch-dot', 'aria-hidden': 'true' }),
                 h('span', { className: 'dsh-sd-batch-item-title', title: item.title }, item.title),
                 item.workspaceTitle !== ''
                   ? h('span', { className: 'dsh-sd-batch-item-meta', title: item.workspaceTitle }, item.workspaceTitle)
-                  : null)),
-              items.length > preview.length
-                ? h('li', { className: 'dsh-sd-batch-more' }, t('batchConfirmMore', { n: items.length - preview.length }))
-                : null),
+                  : null))),
             hasOpen ? h('p', { className: 'dsh-sd-batch-note' }, t('batchConfirmOpenNote')) : null,
             request.archivedCount > 0
               ? h('p', { className: 'dsh-sd-batch-note' }, t('cleanupArchivedNote', { m: request.archivedCount }))
