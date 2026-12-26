@@ -21,6 +21,11 @@ dsh plugin --profile desktop remove dsh-session-clean
 dsh plugin --profile desktop add dsh-session-clean@<版本号>
 ```
 
+## [1.8.1] - 2026-12-26
+
+### 修复
+- 批删确认框的会话列表改为全量列出，超过约 6 行时在框内滚动（滚到底不再带动后面的页面）。删掉「还有 N 个会话未显示」——它容易被读成「侧栏里没显示」，而那些被折叠的会话其实同样会删除。
+
 ## [1.8.0] - 2026-12-25
 
 自 1.6.6 之后的全部改动都在这一版（中间没有发布过 1.7.x）。
@@ -71,6 +76,7 @@ dsh plugin --profile desktop add dsh-session-clean@<版本号>
 ## 1.0.0 ～ 1.6.0 - 2026-10-12 ～ 2026-10-21
 - npm 上存在，但本仓库的 git 历史从 1.6.1 开始，这些版本没有可核对的改动记录。
 
+[1.8.1]: https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/compare/v1.6.6...v1.8.0
 [1.6.6]: https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/compare/v1.6.4...v1.6.6
 [1.6.4]: https://github.com/Ansellwan/DeepSeekHarness-Session-Delete/compare/v1.6.3...v1.6.4

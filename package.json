@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-clean",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "为 DeepSeek Harness 侧栏会话补上官方缺失的「删除会话」：运行中置灰、二次确认、真正删除（列表、登记与磁盘数据一并清除，做不到时如实告知）；侧栏底部一个「整理」入口：多选批量删除、按分组一键选中、选中整组时可清空并移除分组（归档会话只随后者删除）。Adds the missing per-session Delete action and one sidebar-foot Organize entry (multi-select batch delete, pick a whole group, clean and remove a group (archived sessions go only with the last)) to the DeepSeek Harness sidebar.",
   "type": "module",
   "license": "MIT",
