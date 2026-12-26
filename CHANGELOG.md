@@ -12,6 +12,8 @@ GitHub Releases（含每版安装命令）：<https://github.com/Ansellwan/DeepS
 dsh plugin --profile desktop add dsh-session-clean@<版本号>
 ```
 
+浏览器形态（`dsh web`）同样可用，1.8.0 已实测：把命令里的 `--profile desktop` 换成 `--profile web` 即可。
+
 **更新失败怎么办**：点「更新」后看到「更新失败，插件未安装」之类的提示，先卸载本插件，再重新安装最新版；还不行就重启 DSH 后再装一次：
 
 ```bash
@@ -47,6 +49,7 @@ dsh plugin --profile desktop add dsh-session-clean@<版本号>
 
 ### 升级
 - 从 1.6.6 直接升到 1.8.0 即可，中间没有需要经过的版本：`dsh plugin --profile desktop add dsh-session-clean@1.8.0`
+- 浏览器形态（`dsh web`）已实测可用：`dsh plugin --profile web add dsh-session-clean@1.8.0`
 - 更新失败（「更新失败，插件未安装」等）就先卸载再重装最新版，步骤见顶部「升级须知」。
 
 ## [1.6.6] - 2026-11-23
