@@ -69,9 +69,9 @@ Click **Organize** at the sidebar foot to enter batch selection mode. Every dele
 
    ![Three sessions ticked](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo-organize-batch.png)
 
-3. **Confirm once.** The confirmation lists the selected titles and their workspaces, and calls out the open session explicitly. `Esc` or **Cancel** closes it.
+3. **Confirm once.** The confirmation lists the selected titles and their workspaces — past six rows the list scrolls inside the box, so every selected session can be reviewed — and calls out the open session explicitly. `Esc` or **Cancel** closes it.
 
-   ![The delete confirmation](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo-organize-confirm.png)
+   ![The delete confirmation](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo-organize-confirm.png) ![Ten selected: the list scrolls inside the box, scrollbar on the right](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo-organize-confirm-scroll.png)
 
 4. **Done.** The whole-batch pre-flight runs first — any running member cancels everything — then the delete endpoint serially with a progress bar; successful rows leave the selection immediately, failures list their exact reasons and stay selected. A toast reports 'Deleted N sessions' and the panel closes.
 

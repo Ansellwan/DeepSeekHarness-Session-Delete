@@ -69,9 +69,9 @@ dsh plugin --profile desktop remove dsh-session-clean         # 卸载
 
    ![已勾选 3 项](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo-organize-batch.png)
 
-3. **确认一次。** 确认框列出所选会话和所属工作区；包含正在查看的会话时单独写明。`Esc` 或「取消」关闭。
+3. **确认一次。** 确认框列出所选会话和所属工作区，超过 6 个时列表在框内滚动，能翻到全部；包含正在查看的会话时单独写明。`Esc` 或「取消」关闭。
 
-   ![删除确认框](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo-organize-confirm.png)
+   ![删除确认框](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo-organize-confirm.png) ![选了 10 个：列表在框内滚动，滚动条在右侧](https://raw.githubusercontent.com/Ansellwan/DeepSeekHarness-Session-Delete/main/docs/demo-organize-confirm-scroll.png)
 
 4. **完成。** 先整批预检——有会话在跑就一个都不删；再逐项删除并显示进度，成功的会话立即从选择中移除，失败项列出原因并保留在列表里。结束时提示「已删除 N 个会话」，面板退出。
 
